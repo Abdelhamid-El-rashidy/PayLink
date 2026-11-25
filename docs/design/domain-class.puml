@@ -1,0 +1,149 @@
+@startuml
+skinparam classAttributeIconSize 0
+title PayLink - Domain Class Diagram
+
+enum AccountType {
+  CUSTOMER
+  AGENT
+}
+
+enum VerificationLevel {
+  BASIC
+  VERIFIED
+}
+
+enum LedgerEntryType {
+  TOP_UP
+  HOLD_PLACED
+  HOLD_CAPTURED
+  HOLD_RELEASED
+  FEE_CREDIT
+  COMMISSION_CREDIT
+  REFUND
+}
+
+enum BillerProtocol {
+  REST_JSON
+  SOAP_XML
+  ASYNC_CALLBACK
+  BATCH_CSV
+}
+
+enum PaymentState {
+  INITIATED
+  FUNDS_HELD
+  REJECTED
+  SENT_TO_BILLER
+  COMPLETED
+  FAILED
+  UNKNOWN
+  REFUNDED
+}
+
+enum NotificationChannel {
+  SMS
+  PUSH
+  EMAIL
+}
+
+enum NotificationState {
+  PENDING
+  DELIVERED
+  UNDELIVERED
+}
+
+class Account {
+  +String id
+  +AccountType type
+  +VerificationLevel verificationLevel
+  +boolean blocked
+  +upgradeToVerified()
+  +block()
+  +unblock()
+}
+
+class Wallet {
+  +String id
+  +String accountId
+  +Decimal availableBalance
+  +Decimal heldBalance
+  +topUp(Decimal amount, String idempotencyKey)
+  +placeHold(Decimal amount, String paymentId)
+  +captureHold(Decimal amount, String paymentId)
+  +releaseHold(Decimal amount, String paymentId)
+  +computeBalanceFromLedger() : Decimal
+}
+
+class LedgerEntry {
+  +String id
+  +String walletId
+  +LedgerEntryType type
+  +Decimal amount
+  +String referenceId
+  +DateTime createdAt
+}
+
+class Biller {
+  +String id
+  +String name
+  +BillerProtocol protocol
+  +Decimal minAmount
+  +Decimal maxAmount
+  +boolean active
+}
+
+interface BillerAdapter {
+  +inquiry(String subscriberRef) : BillInquiryResult
+  +pay(Payment payment) : BillerPaymentResult
+  +queryStatus(String paymentRef) : BillerPaymentResult
+}
+
+class Payment {
+  +String id
+  +String idempotencyKey
+  +String accountId
+  +String agentId
+  +String billerId
+  +Decimal billAmount
+  +Decimal serviceFee
+  +Decimal totalAmount
+  +PaymentState state
+  +transitionTo(PaymentState nextState)
+  +markUnknown()
+  +complete()
+  +fail(String reason)
+  +refund()
+}
+
+class FeeAndCommissionService {
+  +calculateServiceFee(Biller biller, Decimal amount, DateTime at) : Decimal
+  +calculateAgentCommission(Decimal serviceFee, boolean hasAgent) : Decimal
+}
+
+class Notification {
+  +String id
+  +String accountId
+  +NotificationChannel channel
+  +NotificationState state
+  +int retryCount
+  +markDelivered()
+  +markUndelivered()
+}
+
+class NotificationService {
+  +send(Notification notification)
+  +retry(Notification notification)
+}
+
+Account "1" --> "1" Wallet : owns
+Wallet "1" --> "*" LedgerEntry : records
+Account "1" --> "*" Payment : initiates
+Biller "1" --> "*" Payment : for
+Biller "1" --> "1" BillerAdapter : uses
+Payment --> PaymentState : has
+Notification --> NotificationState : has
+FeeAndCommissionService ..> Biller : reads rules
+FeeAndCommissionService ..> Payment : computes fees
+NotificationService --> Notification : dispatches
+
+@enduml

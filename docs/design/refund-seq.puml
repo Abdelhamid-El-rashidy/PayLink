@@ -1,0 +1,40 @@
+@startuml
+title PayLink - Refund a Failed Payment Sequence Diagram
+
+participant "BillerWorker /\nRequeryWorker /\nReconciliationJob" as Trigger
+participant "Payment" as Payment
+participant "Wallet" as Wallet
+database "PaymentsDB\n(Ledger & Outbox)" as DB
+participant "AuditLogService" as Audit
+participant "NotificationService" as Notify
+actor Customer
+
+note over Trigger, Payment
+  Triggered only after definitive failure:
+  - Biller explicitly refused (SENT_TO_BILLER -> FAILED)
+  - Re-query / callback confirmed failure (UNKNOWN -> FAILED)
+  - Nightly settlement reconciliation found no payment (UNKNOWN -> FAILED)
+end note
+
+Trigger -> Payment : transitionTo(FAILED)
+activate Trigger
+
+Trigger -> Wallet : releaseHold(totalAmount, paymentId)
+activate Wallet
+Wallet -> Wallet : heldBalance -= totalAmount\navailableBalance += totalAmount
+Wallet --> Trigger : holdReleased (HOLD_RELEASED & REFUND ledger entries)
+deactivate Wallet
+
+Trigger -> Payment : transitionTo(REFUNDED)
+Trigger -> Audit : record(actor = SYSTEM, action = RELEASE_HOLD_REFUND, paymentId, reason)
+
+note over Trigger, DB : Single Atomic DB Transaction
+Trigger -> DB : save(payment, wallet, ledgerEntries, auditLog, outboxEvent(PaymentRefunded))
+
+Trigger -> Notify : sendRefundNotice(accountId, totalAmount, reason)
+activate Notify
+Notify -> Customer : SMS & Push ("Payment failed; EGP refunded to wallet")
+deactivate Notify
+
+deactivate Trigger
+@enduml
