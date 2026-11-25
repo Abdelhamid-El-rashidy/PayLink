@@ -1,0 +1,155 @@
+flowchart LR
+    %% ---------- Actors ----------
+    Customer((Customer))
+    VCustomer((Verified<br/>Customer))
+    Agent((Agent))
+    Admin((Admin))
+    Support((Support<br/>Employee))
+    Scheduler((Scheduler))
+    Electro((ElectroCo))
+    Aqua((AquaCo))
+    TopUp((TopUpNet))
+    NetCo((NetCo<br/>optional))
+    Notif((SMS / Email /<br/>Push Provider))
+
+    VCustomer -->|is a| Customer
+
+    %% ---------- System boundary ----------
+    subgraph PayLink["PayLink System"]
+        direction TB
+
+        subgraph Acc["Accounts and Wallet"]
+            UC_Reg([Register])
+            UC_Upg([Upgrade to Verified])
+            UC_Bal([View Balance and History])
+            UC_Top([Top Up Wallet])
+            UC_Block([Block / Unblock Account])
+        end
+
+        subgraph Cat["Biller Catalog"]
+            UC_List([View Billers and Input Fields])
+            UC_Manage([Add / Edit / Disable Billers])
+        end
+
+        subgraph Pay["Payment Processing"]
+            UC_Inq([Run Bill Inquiry])
+            UC_Pay([Pay Bill])
+            UC_PayAgent([Pay Bill on Behalf of Customer])
+            UC_Search([Search Payment and View History])
+            UC_ReqRef([Request Refund])
+            UC_AppRef([Approve Refund])
+            UC_AutoRef([Refund Failed Payment])
+            UC_Unknown([Mark Unknown and Retry Query])
+            UC_Callback([Receive Biller Callback])
+        end
+
+        subgraph Fee["Fees and Commissions"]
+            UC_Fee([Calculate Fee])
+            UC_Promo([Apply Promotion])
+            UC_Comm([Calculate Agent Commission])
+            UC_Config([Edit Fee and Limit Values])
+        end
+
+        subgraph Fr["Fraud Checks"]
+            UC_Fraud([Run Fraud Checks<br/>daily limit, velocity, blocked])
+        end
+
+        subgraph Bi["Biller Integration"]
+            UC_Hold([Hold Funds])
+            UC_Send([Send Payment to Biller])
+        end
+
+        subgraph Nt["Notifications"]
+            UC_Notify([Send Notification])
+            UC_NotifRetry([Retry Failed Notification])
+        end
+
+        subgraph Rc["Reconciliation and Reporting"]
+            UC_Recon([Reconcile Settlement File])
+            UC_ReconRep([Review Reconciliation Report])
+            UC_Totals([View Daily Totals])
+            UC_Audit([View Audit Log])
+        end
+
+        UC_Log([Write Audit Record])
+    end
+
+    %% ---------- Customer ----------
+    Customer --- UC_Reg
+    Customer --- UC_Bal
+    Customer --- UC_Top
+    Customer --- UC_List
+    Customer --- UC_Inq
+    Customer --- UC_Pay
+    Customer --- UC_ReqRef
+    VCustomer --- UC_Upg
+
+    %% ---------- Agent ----------
+    Agent --- UC_PayAgent
+    Agent --- UC_Top
+    Agent --- UC_Bal
+
+    %% ---------- Admin ----------
+    Admin --- UC_Manage
+    Admin --- UC_Config
+    Admin --- UC_Totals
+    Admin --- UC_Audit
+    Admin --- UC_Upg
+
+    %% ---------- Support ----------
+    Support --- UC_Search
+    Support --- UC_Block
+    Support --- UC_AppRef
+    Support --- UC_ReconRep
+
+    %% ---------- Scheduler ----------
+    Scheduler --- UC_Unknown
+    Scheduler --- UC_Recon
+    Scheduler --- UC_NotifRetry
+
+    %% ---------- External systems ----------
+    UC_Inq --- Electro
+    UC_Inq --- Aqua
+    UC_Send --- Electro
+    UC_Send --- Aqua
+    UC_Send --- TopUp
+    UC_Send --- NetCo
+    TopUp --- UC_Callback
+    UC_Recon --- Electro
+    UC_Recon --- Aqua
+    UC_Recon --- NetCo
+    UC_Notify --- Notif
+
+    %% ---------- Include relationships (base --> included) ----------
+    UC_Pay -.->|include| UC_Inq
+    UC_Pay -.->|include| UC_Fraud
+    UC_Pay -.->|include| UC_Fee
+    UC_Pay -.->|include| UC_Hold
+    UC_Pay -.->|include| UC_Send
+    UC_Pay -.->|include| UC_Notify
+    UC_Pay -.->|include| UC_Log
+    UC_Inq -.->|include| UC_Fee
+    UC_PayAgent -.->|include| UC_Pay
+    UC_Top -.->|include| UC_Log
+    UC_AutoRef -.->|include| UC_Log
+    UC_AppRef -.->|include| UC_Log
+    UC_Manage -.->|include| UC_Log
+    UC_Config -.->|include| UC_Log
+    UC_Block -.->|include| UC_Log
+
+    %% ---------- Extend relationships (extension --> base) ----------
+    UC_Promo -.->|extend| UC_Fee
+    UC_Comm -.->|extend| UC_Pay
+    UC_AutoRef -.->|extend| UC_Pay
+    UC_Unknown -.->|extend| UC_Pay
+    UC_Callback -.->|extend| UC_Pay
+    UC_ReqRef -.->|extend| UC_Pay
+    UC_NotifRetry -.->|extend| UC_Notify
+
+    %% ---------- Styling ----------
+    classDef actor fill:#e8f0fe,stroke:#3b5bdb,stroke-width:1.5px,color:#1b2a6b
+    classDef external fill:#f1f3f5,stroke:#868e96,stroke-width:1.5px,color:#343a40
+    classDef uc fill:#fff9e6,stroke:#e0a800,color:#4a3b00
+    class Customer,VCustomer,Agent,Admin,Support actor
+    class Scheduler,Electro,Aqua,TopUp,NetCo,Notif external
+    class UC_Reg,UC_Upg,UC_Bal,UC_Top,UC_Block,UC_List,UC_Manage,UC_Inq,UC_Pay,UC_PayAgent,UC_Search,UC_ReqRef,UC_AppRef,UC_AutoRef,UC_Unknown,UC_Callback,UC_Fee,UC_Promo,UC_Comm,UC_Config,UC_Fraud,UC_Hold,UC_Send,UC_Notify,UC_NotifRetry,UC_Recon,UC_ReconRep,UC_Totals,UC_Audit,UC_Log uc

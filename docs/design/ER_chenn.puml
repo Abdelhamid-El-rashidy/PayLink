@@ -1,0 +1,224 @@
+@startchen
+left to right direction
+
+title PayLink - ER Diagram (Chen notation, core entities)
+
+' ===== Entities =====
+entity "Account" as account {
+  account_id <<key>>
+  account_type
+  verification_level
+  blocked
+  blocked_until
+  full_name
+  phone
+  email
+  shop_name
+  terminal_code
+}
+
+entity "Wallet" as wallet {
+  wallet_id <<key>>
+  currency
+  available_balance <<derived>>
+  held_balance <<derived>>
+}
+
+entity "LedgerEntry" as ledger {
+  entry_id <<key>>
+  entry_type
+  amount
+  created_at
+}
+
+entity "Biller" as biller {
+  biller_id <<key>>
+  name
+  protocol
+  subscriber_label
+  min_amount
+  max_amount
+  active
+}
+
+entity "Payment" as payment {
+  payment_id <<key>>
+  payment_ref
+  idempotency_key
+  subscriber_ref
+  state
+  bill_amount
+  service_fee
+  total_amount
+  failure_reason
+}
+
+entity "StateHistory" as history <<weak>> {
+  sequence_no <<key>>
+  from_state
+  to_state
+  event
+}
+
+entity "BillerRequest" as breq <<weak>> {
+  attempt_no <<key>>
+  request_type
+  outcome
+}
+
+entity "RequeryAttempt" as requery <<weak>> {
+  attempt_no <<key>>
+  scheduled_at
+  status
+}
+
+entity "BillerCallback" as callback {
+  callback_id <<key>>
+  external_ref
+  result
+  is_duplicate
+}
+
+entity "OutboxEvent" as outbox {
+  event_id <<key>>
+  event_type
+  payload
+  sent_at
+}
+
+entity "FeeRule" as feerule {
+  rule_id <<key>>
+  fee_type
+  fixed_amount
+  percent_rate
+  min_fee
+}
+
+entity "Promotion" as promo {
+  promotion_id <<key>>
+  start_date
+  end_date
+  fee_override
+}
+
+entity "Notification" as notif {
+  notification_id <<key>>
+  channel
+  state
+  retry_count
+}
+
+entity "SettlementFile" as sfile {
+  file_id <<key>>
+  settlement_date
+  file_name
+  status
+}
+
+entity "SettlementEntry" as sentry {
+  entry_id <<key>>
+  payment_ref
+  amount
+  paid_at
+}
+
+entity "ReconciliationDifference" as diff {
+  diff_id <<key>>
+  difference_type
+  review_status
+  note
+}
+
+' ===== Relationships =====
+relationship "owns" as owns {
+}
+relationship "records" as records {
+}
+relationship "initiates" as initiates {
+}
+relationship "agent pays for" as onbehalf {
+}
+relationship "is paid for" as paidfor {
+}
+relationship "tracks" as tracks <<identifying>> {
+}
+relationship "calls" as calls <<identifying>> {
+}
+relationship "re-queried by" as requeried <<identifying>> {
+}
+relationship "answers via" as answers {
+}
+relationship "moves money" as moves {
+}
+relationship "publishes" as publishes {
+}
+relationship "charges by" as charges {
+}
+relationship "runs" as runs {
+}
+relationship "triggers" as triggers {
+}
+relationship "receives" as receives {
+}
+relationship "sends" as sends {
+}
+relationship "lists" as lists {
+}
+relationship "flags" as flags {
+}
+
+' ===== Connections with cardinality =====
+account -1- owns
+owns -1- wallet
+
+wallet -1- records
+records -N- ledger
+
+account -1- initiates
+initiates -N- payment
+
+account -1- onbehalf
+onbehalf -N- payment
+
+biller -1- paidfor
+paidfor -N- payment
+
+payment -1- tracks
+tracks -N- history
+
+payment -1- calls
+calls -N- breq
+
+payment -1- requeried
+requeried -N- requery
+
+biller -1- answers
+answers -N- callback
+
+payment -1- moves
+moves -N- ledger
+
+payment -1- publishes
+publishes -N- outbox
+
+biller -1- charges
+charges -N- feerule
+
+biller -1- runs
+runs -N- promo
+
+payment -1- triggers
+triggers -N- notif
+
+account -1- receives
+receives -N- notif
+
+biller -1- sends
+sends -N- sfile
+
+sfile -1- lists
+lists -N- sentry
+
+sfile -1- flags
+flags -N- diff
+@endchen
