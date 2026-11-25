@@ -1,0 +1,99 @@
+@startuml
+title PayLink - Pay a Bill Sequence Diagram
+
+actor Customer
+participant "PaymentController" as API
+participant "IdempotencyStore" as Idemp
+participant "FeeAndCommissionService" as FeeSvc
+participant "FraudCheckChain" as Fraud
+participant "Wallet" as Wallet
+participant "Payment" as Payment
+database "PaymentsDB\n(Ledger & Outbox)" as DB
+participant "OutboxRelay" as Relay
+participant "MessageQueue" as Queue
+participant "BillerWorker" as Worker
+participant "BillerAdapter" as Adapter
+participant "ExternalBiller" as Biller
+participant "NotificationService" as Notify
+
+Customer -> API : POST /payments (idempotencyKey, billerId, ref, amount)
+activate API
+
+API -> Idemp : find(idempotencyKey)
+alt Duplicate Request
+    Idemp --> API : savedResponse
+    API --> Customer : 200 OK (savedResponse)
+else New Request
+    API -> FeeSvc : calculateServiceFee(biller, amount)
+    FeeSvc --> API : serviceFee
+
+    API -> Payment : create(state = INITIATED, total = amount + fee)
+    API -> Fraud : validate(account, totalAmount)
+
+    alt Fraud Check Fails
+        Fraud --> API : rejected(reason)
+        API -> Payment : transitionTo(REJECTED)
+        API -> DB : save(payment, idempotencyKey)
+        API --> Customer : 422 Unprocessable Entity (Rejected)
+    else Fraud Check Passes
+        Fraud --> API : ok
+        API -> Wallet : placeHold(totalAmount, paymentId)
+
+        alt Insufficient Funds
+            Wallet --> API : insufficientFunds
+            API -> Payment : transitionTo(REJECTED)
+            API -> DB : save(payment, idempotencyKey)
+            API --> Customer : 422 Unprocessable Entity (Insufficient Funds)
+        else Funds Available
+            Wallet --> API : holdPlaced (HOLD_PLACED entry)
+            API -> Payment : transitionTo(FUNDS_HELD)
+
+            note over API, DB : Single Atomic DB Transaction
+            API -> DB : save(payment, wallet, ledgerEntry, outboxEvent(PaymentInitiated), idempotencyKey)
+            API --> Customer : 202 Accepted (paymentId, state = FUNDS_HELD)
+        end
+    end
+end
+deactivate API
+
+Relay -> DB : pollUnsentOutbox()
+DB --> Relay : PaymentInitiated
+Relay -> Queue : publish(PaymentInitiated)
+
+Queue -> Worker : consume(PaymentInitiated)
+activate Worker
+
+Worker -> Payment : transitionTo(SENT_TO_BILLER)
+Worker -> DB : update(payment)
+Worker -> Adapter : pay(payment)
+activate Adapter
+Adapter -> Biller : sendPaymentRequest(paymentRef, amount)
+
+alt Biller Confirms
+    Biller --> Adapter : Confirmed
+    Adapter --> Worker : Confirmed
+    Worker -> Wallet : captureHold(totalAmount, paymentId)
+    note right of Wallet : Appends HOLD_CAPTURED,\nFEE_CREDIT & COMMISSION_CREDIT
+    Worker -> Payment : transitionTo(COMPLETED)
+    Worker -> DB : save(payment, wallet, ledgerEntries)
+    Worker -> Notify : sendReceipt(accountId, COMPLETED)
+
+else Biller Refuses
+    Biller --> Adapter : Refused (error code)
+    Adapter --> Worker : Refused(reason)
+    Worker -> Payment : transitionTo(FAILED)
+    Worker -> DB : save(payment, outboxEvent(PaymentFailed))
+    Worker -> Notify : sendFailureAlert(accountId, FAILED)
+
+else Timeout (> 10s) or Async Accepted (TopUpNet)
+    Biller --> Adapter : Timeout / Accepted
+    Adapter --> Worker : Unknown
+    Worker -> Payment : transitionTo(UNKNOWN)
+    note right of Payment : Money stays held!\nNever auto-refunded from UNKNOWN
+    Worker -> DB : save(payment, scheduleRequery(1m, 5m, 15m))
+end
+
+deactivate Adapter
+Worker -> Queue : ack(message)
+deactivate Worker
+@enduml
