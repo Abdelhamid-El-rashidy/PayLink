@@ -56,7 +56,6 @@ Constraints: be concise and give only the parts that need to change.
 
 Output format: the changed acceptance criteria, plus a short note for the decisions list.
 
-
 ---
 
 
@@ -215,4 +214,23 @@ Ran count NFRs in requirements.md
 
 ---
 
+
+# Abdelhamid
+
+## ME
+I'm trying to decide the starter architecture for PayLink. What is the role of a message queue in this system, and can you suggest a starter architecture that fits the brief? Keep it practical and explain why the queue would be needed.
+
+## LLM
+Suggested starting with a modular monolith. The modules should have clear boundaries, and in-process module calls/events are enough at first. A message queue should be introduced for asynchronous flows such as Notifications and Reconciliation, rather than being used for every internal call.
+
+## ME
+I prefer microservices over a modular monolith, where instead of one shared database with grouped modules, each service owns its own data store, I asked you to revise the starter architecture based on microservices instead.
+
+## LLM
+What Changes in a Microservices Layout
+Independent Services & Own Data: Instead of one shared database with grouped modules, each service owns its own data store—for example, Wallet & Ledger Service (holds, ledger entries, idempotency), Payment Orchestrator Service (payment state machine and outbox), Biller Adapter Service (ElectroCo, AquaCo, TopUpNet), Fee & Fraud Service, Notification Service, and Reconciliation Service.
+
+Asynchronous Events & Outbox: Because services don't share one local transaction across databases, events flow through a Message Broker / Event Bus (with outbox relays, retry queues, and a DLQ) to coordinate workflows and retries.
+
+External Integrations: Biller calls go out through the biller integration layer, TopUpNet callbacks re-enter through the gateway/API layer, and notifications go out to the SMS/push provider.
 
