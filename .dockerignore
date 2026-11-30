@@ -2,5 +2,12 @@ node_modules
 dist
 coverage
 .git
+.github
+docs
+test
 .env
+.env.*
 *.log
+*.md
+Dockerfile
+docker-compose.yml
