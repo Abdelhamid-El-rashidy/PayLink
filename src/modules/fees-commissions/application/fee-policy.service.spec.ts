@@ -5,7 +5,9 @@ import { FeePolicyService } from './fee-policy.service';
 describe('FeePolicyService', () => {
   it('applies promotion from store and returns a fee quote', async () => {
     const store: FeeConfigStore = {
-      getRuleFor: jest.fn().mockResolvedValue({ kind: 'FIXED', amount: Money.of('2.50') }),
+      getRuleFor: jest
+        .fn()
+        .mockResolvedValue({ kind: 'FIXED', amount: Money.of('2.50') }),
       getPromotion: jest.fn().mockResolvedValue({
         billerId: 'biller-1',
         startDate: '2026-12-01',

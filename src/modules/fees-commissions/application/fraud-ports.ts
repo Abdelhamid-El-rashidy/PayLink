@@ -1,11 +1,12 @@
 import { Money } from '../../../common/domain/money';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
-import { VerificationLevel } from '../../accounts-wallet/domain/enums';
+
+export type VerificationLevelValue = 'BASIC' | 'VERIFIED';
 
 export type AccountSecurityState = {
   status: 'ACTIVE' | 'BLOCKED';
   blockedUntil: Date | null;
-  verificationLevel: VerificationLevel;
+  verificationLevel: VerificationLevelValue;
 };
 
 export abstract class AccountSecurityPort {

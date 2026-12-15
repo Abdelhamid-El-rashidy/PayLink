@@ -39,10 +39,18 @@ describe('FeeCalculator', () => {
   });
 
   it('applies internet tiered flat fees at boundaries', () => {
-    expect(FeeCalculator.quote(Money.of('150.00'), internet, false).fee.toString()).toBe('2.00');
-    expect(FeeCalculator.quote(Money.of('200.00'), internet, false).fee.toString()).toBe('2.00');
-    expect(FeeCalculator.quote(Money.of('200.01'), internet, false).fee.toString()).toBe('4.00');
-    expect(FeeCalculator.quote(Money.of('250.00'), internet, false).fee.toString()).toBe('4.00');
+    expect(
+      FeeCalculator.quote(Money.of('150.00'), internet, false).fee.toString(),
+    ).toBe('2.00');
+    expect(
+      FeeCalculator.quote(Money.of('200.00'), internet, false).fee.toString(),
+    ).toBe('2.00');
+    expect(
+      FeeCalculator.quote(Money.of('200.01'), internet, false).fee.toString(),
+    ).toBe('4.00');
+    expect(
+      FeeCalculator.quote(Money.of('250.00'), internet, false).fee.toString(),
+    ).toBe('4.00');
   });
 
   it('waives the fee when a promotion is active (US-23)', () => {
@@ -60,7 +68,11 @@ describe('FeeCalculator', () => {
       minimum: Money.of('0.00'),
     };
 
-    expect(FeeCalculator.quote(Money.of('0.10'), rule, false).fee.toString()).toBe('0.00');
-    expect(FeeCalculator.quote(Money.of('19.99'), rule, false).fee.toString()).toBe('0.30');
+    expect(
+      FeeCalculator.quote(Money.of('0.10'), rule, false).fee.toString(),
+    ).toBe('0.00');
+    expect(
+      FeeCalculator.quote(Money.of('19.99'), rule, false).fee.toString(),
+    ).toBe('0.30');
   });
 });

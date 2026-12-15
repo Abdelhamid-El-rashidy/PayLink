@@ -10,6 +10,7 @@ import {
 import { Money } from '../../../common/domain/money';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
 import { LimitsConfig } from '../../../config/limits.config';
+import { VerificationLevel } from '../../accounts-wallet/domain/enums';
 import { AccountSecurityPort, PaymentStatsPort } from './fraud-ports';
 
 export interface PaymentValidationInput {
@@ -59,7 +60,7 @@ export class PaymentValidationService {
     const day = cairoDayBounds(now);
     const [used, limit] = await Promise.all([
       this.stats.sumCompletedToday(input.accountId, day, tx),
-      this.limits.dailyLimit(account.verificationLevel),
+      this.limits.dailyLimit(account.verificationLevel as VerificationLevel),
     ]);
     if (used.add(input.total).gt(limit)) {
       throw new DailyLimitExceededError(
