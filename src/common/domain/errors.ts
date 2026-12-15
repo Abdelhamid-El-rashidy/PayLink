@@ -122,3 +122,35 @@ export class IdempotencyConflictError extends ConflictError {
     );
   }
 }
+
+export class AmountOutOfRangeError extends BusinessRuleError {
+  constructor(min: string, max: string, actual: string) {
+    super('AMOUNT_OUT_OF_RANGE', 'Payment amount is outside allowed limits', {
+      min,
+      max,
+      actual,
+    });
+  }
+}
+
+export class DailyLimitExceededError extends BusinessRuleError {
+  constructor(limit: string, used: string, attempted: string) {
+    super('DAILY_LIMIT_EXCEEDED', 'Daily payment limit would be exceeded', {
+      limit,
+      used,
+      attempted,
+    });
+  }
+}
+
+export class VelocityBlockedError extends BusinessRuleError {
+  constructor(blockedUntil: Date) {
+    super(
+      'VELOCITY_BLOCKED',
+      'Account is temporarily blocked due to rapid payments',
+      {
+        blockedUntil: blockedUntil.toISOString(),
+      },
+    );
+  }
+}
