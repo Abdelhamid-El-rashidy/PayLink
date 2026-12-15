@@ -1,4 +1,4 @@
-import { Controller, Get, INestApplication, Post, Body } from '@nestjs/common';
+import { Body, Controller, Get, INestApplication, Post } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
 import request from 'supertest';
@@ -40,7 +40,7 @@ describe('Platform (e2e, real Postgres)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('GET /health reports the database as up', async () => {
