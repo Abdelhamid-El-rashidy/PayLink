@@ -1,4 +1,10 @@
-import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor } from '@nestjs/common';
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  NestInterceptor,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Observable, tap } from 'rxjs';
 
@@ -17,8 +23,14 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     const started = Date.now();
     return next.handle().pipe(
       tap({
-        next: () => this.logger.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - started}ms`),
-        error: () => this.logger.warn(`${req.method} ${req.path} failed after ${Date.now() - started}ms`),
+        next: () =>
+          this.logger.log(
+            `${req.method} ${req.path} ${res.statusCode} ${Date.now() - started}ms`,
+          ),
+        error: () =>
+          this.logger.warn(
+            `${req.method} ${req.path} failed after ${Date.now() - started}ms`,
+          ),
       }),
     );
   }

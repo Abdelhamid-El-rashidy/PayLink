@@ -13,9 +13,12 @@ describe('Money', () => {
       expect(Money.of(5000).toString()).toBe('5000.00');
     });
 
-    it.each(['1.005', '1,5', 'abc', '', ' 1.00', '1e3', '--1', '.5'])('rejects invalid string %p', (bad) => {
-      expect(() => Money.of(bad)).toThrow(InvalidMoneyError);
-    });
+    it.each(['1.005', '1,5', 'abc', '', ' 1.00', '1e3', '--1', '.5'])(
+      'rejects invalid string %p',
+      (bad) => {
+        expect(() => Money.of(bad)).toThrow(InvalidMoneyError);
+      },
+    );
 
     it('rejects fractional JS numbers (no floating point in money)', () => {
       expect(() => Money.of(0.1)).toThrow(InvalidMoneyError);
@@ -23,8 +26,12 @@ describe('Money', () => {
     });
 
     it('rejects non string/number input', () => {
-      expect(() => Money.of(undefined as unknown as string)).toThrow(InvalidMoneyError);
-      expect(() => Money.of(null as unknown as string)).toThrow(InvalidMoneyError);
+      expect(() => Money.of(undefined as unknown as string)).toThrow(
+        InvalidMoneyError,
+      );
+      expect(() => Money.of(null as unknown as string)).toThrow(
+        InvalidMoneyError,
+      );
     });
 
     it('returns the same instance when given a Money', () => {
@@ -41,24 +48,38 @@ describe('Money', () => {
 
   describe('arithmetic is exact', () => {
     it('0.10 + 0.20 equals 0.30 (the classic float trap)', () => {
-      expect(Money.of('0.10').add(Money.of('0.20')).equals(Money.of('0.30'))).toBe(true);
+      expect(
+        Money.of('0.10').add(Money.of('0.20')).equals(Money.of('0.30')),
+      ).toBe(true);
     });
 
     it('adds fee to bill: 350.00 + 2.50 = 352.50', () => {
-      expect(Money.of('350.00').add(Money.of('2.50')).toString()).toBe('352.50');
+      expect(Money.of('350.00').add(Money.of('2.50')).toString()).toBe(
+        '352.50',
+      );
     });
 
     it('subtracts', () => {
-      expect(Money.of('1000.00').subtract(Money.of('352.50')).toString()).toBe('647.50');
+      expect(Money.of('1000.00').subtract(Money.of('352.50')).toString()).toBe(
+        '647.50',
+      );
     });
 
     it('sums a list and sums an empty list to zero', () => {
-      expect(Money.sum([Money.of('1.10'), Money.of('2.20'), Money.of('3.30')]).toString()).toBe('6.60');
+      expect(
+        Money.sum([
+          Money.of('1.10'),
+          Money.of('2.20'),
+          Money.of('3.30'),
+        ]).toString(),
+      ).toBe('6.60');
       expect(Money.sum([]).toString()).toBe('0.00');
     });
 
     it('never prints negative zero', () => {
-      expect(Money.of('1.00').subtract(Money.of('1.00')).toString()).toBe('0.00');
+      expect(Money.of('1.00').subtract(Money.of('1.00')).toString()).toBe(
+        '0.00',
+      );
       expect(Money.zero().multiply('-1').toString()).toBe('0.00');
     });
   });
@@ -84,7 +105,9 @@ describe('Money', () => {
 
     it('rejects malformed factors', () => {
       expect(() => Money.of('1.00').multiply('abc')).toThrow(InvalidMoneyError);
-      expect(() => Money.of('1.00').percentage('1e2')).toThrow(InvalidMoneyError);
+      expect(() => Money.of('1.00').percentage('1e2')).toThrow(
+        InvalidMoneyError,
+      );
     });
   });
 
@@ -115,6 +138,8 @@ describe('Money', () => {
   });
 
   it('serialises to a string in JSON (never a JS number)', () => {
-    expect(JSON.stringify({ total: Money.of('352.5') })).toBe('{"total":"352.50"}');
+    expect(JSON.stringify({ total: Money.of('352.5') })).toBe(
+      '{"total":"352.50"}',
+    );
   });
 });

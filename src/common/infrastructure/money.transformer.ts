@@ -7,6 +7,12 @@ import { Money } from '../domain/money';
  * pg returns numeric as a string, so no float conversion ever happens.
  */
 export const moneyTransformer: ValueTransformer = {
-  to: (value?: Money | null): string | null | undefined => (value === undefined || value === null ? (value as null | undefined) : value.toString()),
-  from: (value?: string | null): Money | null | undefined => (value === undefined || value === null ? (value as null | undefined) : Money.of(value)),
+  to: (value?: Money | null): string | null | undefined =>
+    value === undefined || value === null
+      ? (value as null | undefined)
+      : value.toString(),
+  from: (value?: string | null): Money | null | undefined =>
+    value === undefined || value === null
+      ? (value as null | undefined)
+      : Money.of(value),
 };

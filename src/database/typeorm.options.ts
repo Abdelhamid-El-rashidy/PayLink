@@ -11,7 +11,10 @@ export interface DbSettings {
 }
 
 // globs must use forward slashes, also on Windows
-const glob = (...parts: string[]) => join(...parts).split(sep).join('/');
+const glob = (...parts: string[]) =>
+  join(...parts)
+    .split(sep)
+    .join('/');
 // running under ts-node/ts-jest -> .ts files; compiled output -> .js (avoids picking up .d.ts files)
 const ext = __filename.endsWith('.ts') ? 'ts' : 'js';
 

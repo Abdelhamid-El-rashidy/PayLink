@@ -29,12 +29,16 @@ export class Money {
     if (input instanceof Money) return input;
     if (typeof input === 'number') {
       if (!Number.isSafeInteger(input)) {
-        throw new InvalidMoneyError('Money must be a string like "10.50" (fractional numbers are not allowed)');
+        throw new InvalidMoneyError(
+          'Money must be a string like "10.50" (fractional numbers are not allowed)',
+        );
       }
       return new Money(new Dec(input));
     }
     if (typeof input !== 'string' || !MONEY_PATTERN.test(input)) {
-      throw new InvalidMoneyError('Money must be a decimal string with at most 2 decimal places');
+      throw new InvalidMoneyError(
+        'Money must be a decimal string with at most 2 decimal places',
+      );
     }
     return new Money(new Dec(input));
   }
@@ -66,14 +70,23 @@ export class Money {
 
   /** this * factor, rounded HALF_UP to 2 dp. `factor` is a decimal string, e.g. "0.4". */
   multiply(factor: string): Money {
-    if (!FACTOR_PATTERN.test(factor)) throw new InvalidMoneyError('Invalid multiplication factor');
-    return new Money(this.amount.times(new Dec(factor)).toDecimalPlaces(2, Dec.ROUND_HALF_UP));
+    if (!FACTOR_PATTERN.test(factor))
+      throw new InvalidMoneyError('Invalid multiplication factor');
+    return new Money(
+      this.amount.times(new Dec(factor)).toDecimalPlaces(2, Dec.ROUND_HALF_UP),
+    );
   }
 
   /** `ratePercent` is a decimal string: "1.5" means 1.5%. Result rounded HALF_UP to 2 dp. */
   percentage(ratePercent: string): Money {
-    if (!FACTOR_PATTERN.test(ratePercent)) throw new InvalidMoneyError('Invalid percentage');
-    return new Money(this.amount.times(new Dec(ratePercent)).div(100).toDecimalPlaces(2, Dec.ROUND_HALF_UP));
+    if (!FACTOR_PATTERN.test(ratePercent))
+      throw new InvalidMoneyError('Invalid percentage');
+    return new Money(
+      this.amount
+        .times(new Dec(ratePercent))
+        .div(100)
+        .toDecimalPlaces(2, Dec.ROUND_HALF_UP),
+    );
   }
 
   compareTo(other: Money): number {

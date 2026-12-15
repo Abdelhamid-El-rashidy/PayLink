@@ -14,13 +14,20 @@ export class HealthController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Liveness + database check (used by docker compose and the CD health check)' })
+  @ApiOperation({
+    summary:
+      'Liveness + database check (used by docker compose and the CD health check)',
+  })
   async check() {
     try {
       await this.dataSource.query('SELECT 1');
     } catch {
       throw new ServiceUnavailableException('Database is not reachable');
     }
-    return { status: 'ok', database: 'up', time: this.clock.now().toISOString() };
+    return {
+      status: 'ok',
+      database: 'up',
+      time: this.clock.now().toISOString(),
+    };
   }
 }

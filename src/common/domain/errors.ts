@@ -26,7 +26,11 @@ export class DomainError extends Error {
 
 // ---- generic building blocks -------------------------------------------
 export class BadRequestError extends DomainError {
-  constructor(message: string, code = 'BAD_REQUEST', details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    code = 'BAD_REQUEST',
+    details?: Record<string, unknown>,
+  ) {
     super(code, message, 'BAD_REQUEST', details);
   }
 }
@@ -36,22 +40,37 @@ export class UnauthenticatedError extends DomainError {
   }
 }
 export class ForbiddenError extends DomainError {
-  constructor(message = 'You are not allowed to perform this action', code = 'FORBIDDEN') {
+  constructor(
+    message = 'You are not allowed to perform this action',
+    code = 'FORBIDDEN',
+  ) {
     super(code, message, 'FORBIDDEN');
   }
 }
 export class NotFoundError extends DomainError {
-  constructor(message: string, code = 'NOT_FOUND', details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    code = 'NOT_FOUND',
+    details?: Record<string, unknown>,
+  ) {
     super(code, message, 'NOT_FOUND', details);
   }
 }
 export class ConflictError extends DomainError {
-  constructor(message: string, code = 'CONFLICT', details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    code = 'CONFLICT',
+    details?: Record<string, unknown>,
+  ) {
     super(code, message, 'CONFLICT', details);
   }
 }
 export class BusinessRuleError extends DomainError {
-  constructor(code: string, message: string, details?: Record<string, unknown>) {
+  constructor(
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) {
     super(code, message, 'BUSINESS_RULE', details);
   }
 }
@@ -66,7 +85,10 @@ export class InvalidMoneyError extends BadRequestError {
 /** Thrown by Wallet.placeHold when available < amount. Payment maps it to REJECTED. */
 export class InsufficientFundsError extends BusinessRuleError {
   constructor(available: string, required: string) {
-    super('INSUFFICIENT_FUNDS', 'Insufficient funds in wallet', { available, required });
+    super('INSUFFICIENT_FUNDS', 'Insufficient funds in wallet', {
+      available,
+      required,
+    });
   }
 }
 
@@ -83,13 +105,20 @@ export class AccountBlockedError extends BusinessRuleError {
 
 export class InvalidStateTransitionError extends BusinessRuleError {
   constructor(from: string, to: string) {
-    super('INVALID_STATE_TRANSITION', `Transition ${from} -> ${to} is not allowed`, { from, to });
+    super(
+      'INVALID_STATE_TRANSITION',
+      `Transition ${from} -> ${to} is not allowed`,
+      { from, to },
+    );
   }
 }
 
 /** Same idempotency key reused with a different payload. */
 export class IdempotencyConflictError extends ConflictError {
   constructor() {
-    super('Idempotency key was already used with a different request', 'IDEMPOTENCY_CONFLICT');
+    super(
+      'Idempotency key was already used with a different request',
+      'IDEMPOTENCY_CONFLICT',
+    );
   }
 }

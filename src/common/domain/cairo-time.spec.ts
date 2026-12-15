@@ -26,7 +26,9 @@ describe('cairoDayBounds', () => {
   it('the start is inclusive and the end exclusive', () => {
     const { start, end } = cairoDayBounds(new Date('2026-12-14T10:00:00Z'));
     expect(cairoDayBounds(start).start.getTime()).toBe(start.getTime());
-    expect(cairoDayBounds(new Date(end.getTime() - 1)).start.getTime()).toBe(start.getTime());
+    expect(cairoDayBounds(new Date(end.getTime() - 1)).start.getTime()).toBe(
+      start.getTime(),
+    );
     expect(cairoDayBounds(end).start.getTime()).toBe(end.getTime());
   });
 

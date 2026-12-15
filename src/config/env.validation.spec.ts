@@ -20,7 +20,9 @@ describe('validateEnv', () => {
   });
 
   it('parses the string "false" as false (not truthy)', () => {
-    expect(validateEnv({ ...valid, DB_RUN_MIGRATIONS: 'false' }).DB_RUN_MIGRATIONS).toBe(false);
+    expect(
+      validateEnv({ ...valid, DB_RUN_MIGRATIONS: 'false' }).DB_RUN_MIGRATIONS,
+    ).toBe(false);
   });
 
   it('fails fast and lists every problem', () => {
@@ -28,15 +30,23 @@ describe('validateEnv', () => {
   });
 
   it('rejects a short JWT secret', () => {
-    expect(() => validateEnv({ ...valid, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
+    expect(() => validateEnv({ ...valid, JWT_SECRET: 'short' })).toThrow(
+      /JWT_SECRET/,
+    );
   });
 
   it('enforces bcrypt cost >= 12 (NFR-8a)', () => {
-    expect(() => validateEnv({ ...valid, BCRYPT_COST: '10' })).toThrow(/BCRYPT_COST/);
+    expect(() => validateEnv({ ...valid, BCRYPT_COST: '10' })).toThrow(
+      /BCRYPT_COST/,
+    );
   });
 
   it('keeps limits as exact decimal strings and rejects junk', () => {
-    expect(validateEnv({ ...valid, DAILY_LIMIT_BASIC: '2500.50' }).DAILY_LIMIT_BASIC).toBe('2500.50');
-    expect(() => validateEnv({ ...valid, DAILY_LIMIT_BASIC: '5e3' })).toThrow(/DAILY_LIMIT_BASIC/);
+    expect(
+      validateEnv({ ...valid, DAILY_LIMIT_BASIC: '2500.50' }).DAILY_LIMIT_BASIC,
+    ).toBe('2500.50');
+    expect(() => validateEnv({ ...valid, DAILY_LIMIT_BASIC: '5e3' })).toThrow(
+      /DAILY_LIMIT_BASIC/,
+    );
   });
 });

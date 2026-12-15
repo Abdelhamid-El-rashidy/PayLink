@@ -29,7 +29,10 @@ describe('Platform (e2e, real Postgres)', () => {
   let uow: UnitOfWork;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers: [ProbeController] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+      controllers: [ProbeController],
+    }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
@@ -51,17 +54,27 @@ describe('Platform (e2e, real Postgres)', () => {
   });
 
   it('domain business-rule errors are returned as 422 with a stable code', async () => {
-    const res = await request(app.getHttpServer()).get('/__probe/business-rule').expect(422);
-    expect(res.body.error).toMatchObject({ code: 'INSUFFICIENT_FUNDS', details: { available: '1.00', required: '2.00' } });
+    const res = await request(app.getHttpServer())
+      .get('/__probe/business-rule')
+      .expect(422);
+    expect(res.body.error).toMatchObject({
+      code: 'INSUFFICIENT_FUNDS',
+      details: { available: '1.00', required: '2.00' },
+    });
   });
 
   it('validation pipe rejects unknown properties and bad types with 400 VALIDATION_FAILED', async () => {
-    const res = await request(app.getHttpServer()).post('/__probe/echo').send({ name: 5, extra: true }).expect(400);
+    const res = await request(app.getHttpServer())
+      .post('/__probe/echo')
+      .send({ name: 5, extra: true })
+      .expect(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
   });
 
   it('UnitOfWork commits on success and rolls back on error', async () => {
-    await uow.run((tx) => tx.query('CREATE TABLE IF NOT EXISTS uow_probe_real (v int)'));
+    await uow.run((tx) =>
+      tx.query('CREATE TABLE IF NOT EXISTS uow_probe_real (v int)'),
+    );
     await uow.run((tx) => tx.query('DELETE FROM uow_probe_real'));
 
     await expect(
@@ -70,10 +83,14 @@ describe('Platform (e2e, real Postgres)', () => {
         throw new Error('boom');
       }),
     ).rejects.toThrow('boom');
-    expect(await uow.run((tx) => tx.query('SELECT * FROM uow_probe_real'))).toHaveLength(0);
+    expect(
+      await uow.run((tx) => tx.query('SELECT * FROM uow_probe_real')),
+    ).toHaveLength(0);
 
     await uow.run((tx) => tx.query('INSERT INTO uow_probe_real VALUES (2)'));
-    expect(await uow.run((tx) => tx.query('SELECT * FROM uow_probe_real'))).toHaveLength(1);
+    expect(
+      await uow.run((tx) => tx.query('SELECT * FROM uow_probe_real')),
+    ).toHaveLength(1);
     await uow.run((tx) => tx.query('DROP TABLE uow_probe_real'));
   });
 });

@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { QueryFailedError } from 'typeorm';
 import { DomainError, ErrorKind } from '../domain/errors';
@@ -27,39 +34,72 @@ const STATUS_TO_CODE: Record<number, string> = {
 };
 
 /** Pure mapping, unit-tested without HTTP. Every error leaves the API in the same JSON shape. */
-export function mapExceptionToResponse(exception: unknown): { status: number; body: ErrorBody } {
+export function mapExceptionToResponse(exception: unknown): {
+  status: number;
+  body: ErrorBody;
+} {
   if (exception instanceof DomainError) {
     return {
       status: KIND_TO_STATUS[exception.kind],
-      body: { error: { code: exception.code, message: exception.message, details: exception.details } },
+      body: {
+        error: {
+          code: exception.code,
+          message: exception.message,
+          details: exception.details,
+        },
+      },
     };
   }
 
   if (exception instanceof HttpException) {
     const status = exception.getStatus();
     const res = exception.getResponse();
-    const message = typeof res === 'string' ? res : (res as { message?: string | string[] }).message;
+    const message =
+      typeof res === 'string'
+        ? res
+        : (res as { message?: string | string[] }).message;
     if (Array.isArray(message)) {
       // class-validator failures from the global ValidationPipe
       return {
         status,
-        body: { error: { code: 'VALIDATION_FAILED', message: 'Request validation failed', details: { errors: message } } },
+        body: {
+          error: {
+            code: 'VALIDATION_FAILED',
+            message: 'Request validation failed',
+            details: { errors: message },
+          },
+        },
       };
     }
     return {
       status,
-      body: { error: { code: STATUS_TO_CODE[status] ?? `HTTP_${status}`, message: message ?? exception.message } },
+      body: {
+        error: {
+          code: STATUS_TO_CODE[status] ?? `HTTP_${status}`,
+          message: message ?? exception.message,
+        },
+      },
     };
   }
 
   // Safety net for races on unique constraints (e.g. two registrations with one phone number).
-  if (exception instanceof QueryFailedError && (exception.driverError as { code?: string })?.code === '23505') {
-    return { status: HttpStatus.CONFLICT, body: { error: { code: 'DUPLICATE_ENTRY', message: 'Resource already exists' } } };
+  if (
+    exception instanceof QueryFailedError &&
+    (exception.driverError as { code?: string })?.code === '23505'
+  ) {
+    return {
+      status: HttpStatus.CONFLICT,
+      body: {
+        error: { code: 'DUPLICATE_ENTRY', message: 'Resource already exists' },
+      },
+    };
   }
 
   return {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
-    body: { error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } },
+    body: {
+      error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
+    },
   };
 }
 
@@ -75,7 +115,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       // Internal details are logged, never returned to the client.
-      this.logger.error(`${req.method} ${req.path} -> ${status}`, exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(
+        `${req.method} ${req.path} -> ${status}`,
+        exception instanceof Error ? exception.stack : String(exception),
+      );
     }
     res.status(status).json(body);
   }

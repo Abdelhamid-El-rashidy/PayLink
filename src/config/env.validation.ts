@@ -1,18 +1,33 @@
 import 'reflect-metadata';
 import { plainToInstance, Transform } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsString, Matches, Max, Min, MinLength, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
 
 const MONEY = /^\d+(\.\d{1,2})?$/;
 // Read the RAW value (obj[key]): implicit conversion would already have turned the string "false" into true.
 const toBool = ({ obj, key }: { obj: Record<string, unknown>; key: string }) =>
-  obj[key] === true || obj[key] === 'true' || obj[key] === '1' || obj[key] === undefined;
+  obj[key] === true ||
+  obj[key] === 'true' ||
+  obj[key] === '1' ||
+  obj[key] === undefined;
 
 /** Every environment variable the app reads. Startup fails fast if any is missing or invalid. */
 export class EnvironmentVariables {
   @IsIn(['development', 'test', 'production'])
   NODE_ENV: string = 'development';
 
-  @IsInt() @Min(1) @Max(65535)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
   PORT: number = 3000;
 
   // ---- database
@@ -37,14 +52,19 @@ export class EnvironmentVariables {
   @Matches(MONEY) MAX_SINGLE_PAYMENT: string = '10000';
 }
 
-export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {
+export function validateEnv(
+  raw: Record<string, unknown>,
+): EnvironmentVariables {
   const config = plainToInstance(EnvironmentVariables, raw, {
     enableImplicitConversion: true,
     exposeDefaultValues: true,
   });
   const errors = validateSync(config, { skipMissingProperties: false });
   if (errors.length > 0) {
-    const lines = errors.map((e) => `  - ${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`);
+    const lines = errors.map(
+      (e) =>
+        `  - ${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`,
+    );
     throw new Error(`Invalid environment configuration:\n${lines.join('\n')}`);
   }
   return config;

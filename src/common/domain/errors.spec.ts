@@ -22,11 +22,15 @@ describe('DomainError taxonomy', () => {
   it('blocked account error exposes the unblock time only for temporary blocks', () => {
     expect(new AccountBlockedError().details).toBeUndefined();
     const until = new Date('2026-12-14T10:10:00Z');
-    expect(new AccountBlockedError(until).details).toEqual({ blockedUntil: until.toISOString() });
+    expect(new AccountBlockedError(until).details).toEqual({
+      blockedUntil: until.toISOString(),
+    });
   });
 
   it('maps cases to the expected kinds', () => {
-    expect(new InvalidStateTransitionError('COMPLETED', 'FAILED').kind).toBe('BUSINESS_RULE');
+    expect(new InvalidStateTransitionError('COMPLETED', 'FAILED').kind).toBe(
+      'BUSINESS_RULE',
+    );
     expect(new IdempotencyConflictError().kind).toBe('CONFLICT');
     expect(new NotFoundError('x').kind).toBe('NOT_FOUND');
   });

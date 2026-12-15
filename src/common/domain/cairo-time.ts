@@ -36,7 +36,14 @@ function localParts(instant: Date): LocalParts {
 /** Cairo offset from UTC at the given instant, in milliseconds. */
 function offsetMs(instant: Date): number {
   const p = localParts(instant);
-  const asIfUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  const asIfUtc = Date.UTC(
+    p.year,
+    p.month - 1,
+    p.day,
+    p.hour,
+    p.minute,
+    p.second,
+  );
   return asIfUtc - Math.floor(instant.getTime() / 1000) * 1000;
 }
 
@@ -55,7 +62,11 @@ export function cairoDayBounds(now: Date): { start: Date; end: Date } {
   const p = localParts(now);
   const start = startOfCairoDay(p.year, p.month, p.day);
   const next = new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
-  const end = startOfCairoDay(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+  const end = startOfCairoDay(
+    next.getUTCFullYear(),
+    next.getUTCMonth() + 1,
+    next.getUTCDate(),
+  );
   return { start, end };
 }
 

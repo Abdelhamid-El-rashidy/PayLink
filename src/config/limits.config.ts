@@ -21,7 +21,10 @@ export class EnvLimitsConfig extends LimitsConfig {
   }
 
   async dailyLimit(level: VerificationLevel): Promise<Money> {
-    const key = level === VerificationLevel.VERIFIED ? 'DAILY_LIMIT_VERIFIED' : 'DAILY_LIMIT_BASIC';
+    const key =
+      level === VerificationLevel.VERIFIED
+        ? 'DAILY_LIMIT_VERIFIED'
+        : 'DAILY_LIMIT_BASIC';
     return Money.of(this.config.getOrThrow<string>(key));
   }
   async minSinglePayment(): Promise<Money> {
