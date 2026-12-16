@@ -1,4 +1,4 @@
-﻿import { PasswordPolicy } from './password.policy';
+import { PasswordPolicy } from './password.policy';
 
 describe('PasswordPolicy', () => {
   it('accepts a password with letters and numbers', () => {

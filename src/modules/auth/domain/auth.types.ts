@@ -1,4 +1,4 @@
-﻿export interface JwtPayload {
+export interface JwtPayload {
   sub: string;
   role: import('./role.enum').Role;
   accountId?: string;

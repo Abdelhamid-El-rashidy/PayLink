@@ -1,4 +1,4 @@
-﻿import { SetMetadata } from '@nestjs/common';
+import { SetMetadata } from '@nestjs/common';
 import { Role } from '../../modules/auth/domain/role.enum';
 
 export const ROLES_KEY = 'roles';

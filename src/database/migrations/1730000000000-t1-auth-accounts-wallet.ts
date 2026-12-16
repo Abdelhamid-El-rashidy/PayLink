@@ -1,4 +1,4 @@
-﻿import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class T1AuthAccountsWallet1730000000000 implements MigrationInterface {
   name = 'T1AuthAccountsWallet1730000000000';

@@ -1,4 +1,4 @@
-﻿export class PasswordPolicy {
+export class PasswordPolicy {
   // NFR-8 baseline: minimum 8 chars, at least one letter and one number.
   static readonly MIN_LENGTH = 8;
   private static readonly PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;

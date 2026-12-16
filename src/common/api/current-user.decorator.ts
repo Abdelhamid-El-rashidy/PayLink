@@ -1,4 +1,4 @@
-﻿import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { AuthenticatedUser } from '../../modules/auth/domain/auth.types';
 
 export const CurrentUser = createParamDecorator(
