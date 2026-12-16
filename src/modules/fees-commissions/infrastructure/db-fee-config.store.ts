@@ -14,13 +14,18 @@ import { EntityManager } from 'typeorm';
 @Injectable()
 export class DbFeeConfigStore extends FeeConfigStore {
   constructor(
-    @InjectRepository(FeeRuleEntity) private readonly rules: Repository<FeeRuleEntity>,
-    @InjectRepository(PromotionEntity) private readonly promos: Repository<PromotionEntity>,
+    @InjectRepository(FeeRuleEntity)
+    private readonly rules: Repository<FeeRuleEntity>,
+    @InjectRepository(PromotionEntity)
+    private readonly promos: Repository<PromotionEntity>,
   ) {
     super();
   }
 
-  async getRuleFor(serviceType: ServiceType, billerId: string): Promise<FeeRule> {
+  async getRuleFor(
+    serviceType: ServiceType,
+    billerId: string,
+  ): Promise<FeeRule> {
     // Prefer biller-specific rule, else service-type global (billerId null)
     const specific = await this.rules.findOne({
       where: { billerId, serviceType },
@@ -41,7 +46,11 @@ export class DbFeeConfigStore extends FeeConfigStore {
       return { kind: 'FIXED', amount: Money.of('2.50') };
     }
     if (serviceType === 'MOBILE_TOPUP') {
-      return { kind: 'PERCENT_WITH_MIN', ratePercent: '1.5', minimum: Money.of('1.00') };
+      return {
+        kind: 'PERCENT_WITH_MIN',
+        ratePercent: '1.5',
+        minimum: Money.of('1.00'),
+      };
     }
     return {
       kind: 'TIERED_FLAT',
@@ -57,16 +66,24 @@ export class DbFeeConfigStore extends FeeConfigStore {
       return { kind: 'FIXED', amount: e.fixedAmount ?? Money.of('0.00') };
     }
     if (e.kind === 'PERCENT_WITH_MIN') {
-      return { kind: 'PERCENT_WITH_MIN', ratePercent: e.ratePercent ?? '0', minimum: e.minFee ?? Money.of('0.00') };
+      return {
+        kind: 'PERCENT_WITH_MIN',
+        ratePercent: e.ratePercent ?? '0',
+        minimum: e.minFee ?? Money.of('0.00'),
+      };
     }
     const tiers = (e.tiersJson || []).map((t) => ({
-      upToInclusive: t.upToInclusive === null ? null : Money.of(t.upToInclusive),
+      upToInclusive:
+        t.upToInclusive === null ? null : Money.of(t.upToInclusive),
       fee: Money.of(t.fee),
     }));
     return { kind: 'TIERED_FLAT', tiers };
   }
 
-  async getPromotion(billerId: string, onCairoDate: string): Promise<PromotionWindow | null> {
+  async getPromotion(
+    billerId: string,
+    onCairoDate: string,
+  ): Promise<PromotionWindow | null> {
     const p = await this.promos
       .createQueryBuilder('p')
       .where('p.biller_id = :billerId', { billerId })
@@ -102,13 +119,22 @@ export class DbFeeConfigStore extends FeeConfigStore {
       minFee: rule.kind === 'PERCENT_WITH_MIN' ? rule.minimum : null,
       tiersJson:
         rule.kind === 'TIERED_FLAT'
-          ? rule.tiers.map((t) => ({ upToInclusive: t.upToInclusive ? t.upToInclusive.toString() : null, fee: t.fee.toString() }))
+          ? rule.tiers.map((t) => ({
+              upToInclusive: t.upToInclusive
+                ? t.upToInclusive.toString()
+                : null,
+              fee: t.fee.toString(),
+            }))
           : null,
     });
     await repo.save(entity);
   }
 
-  async setPromotion(promotion: PromotionWindow, _actorId: string, tx: Tx): Promise<void> {
+  async setPromotion(
+    promotion: PromotionWindow,
+    _actorId: string,
+    tx: Tx,
+  ): Promise<void> {
     const em = tx as EntityManager;
     const repo = em.getRepository(PromotionEntity);
     const entity = repo.create({

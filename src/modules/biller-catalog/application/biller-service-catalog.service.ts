@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
 import { BadRequestError } from '../../../common/domain/errors';
 import { Money } from '../../../common/domain/money';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
@@ -21,12 +20,16 @@ export class BillerServiceCatalogService {
   ) {
     const billerRepo = tx.getRepository(BillerEntity);
     const biller = await billerRepo.findOne({ where: { id: billerId } });
-    if (!biller) throw new BadRequestError('Biller not found', 'BILLER_NOT_FOUND');
+    if (!biller)
+      throw new BadRequestError('Biller not found', 'BILLER_NOT_FOUND');
 
     const min = Money.of(input.minAmount);
     const max = Money.of(input.maxAmount);
     if (min.gt(max)) {
-      throw new BadRequestError('minAmount must be <= maxAmount', 'INVALID_SERVICE_AMOUNT_RANGE');
+      throw new BadRequestError(
+        'minAmount must be <= maxAmount',
+        'INVALID_SERVICE_AMOUNT_RANGE',
+      );
     }
 
     const svcRepo = tx.getRepository(BillerServiceEntity);
@@ -57,7 +60,10 @@ export class BillerServiceCatalogService {
       await fRepo.save(fields);
     }
 
-    const withFields = await svcRepo.findOne({ where: { id: saved.id }, relations: ['fields'] });
+    const withFields = await svcRepo.findOne({
+      where: { id: saved.id },
+      relations: ['fields'],
+    });
     await this.audit.record(
       {
         actorId: actor.id,
@@ -79,17 +85,27 @@ export class BillerServiceCatalogService {
     tx: Tx,
   ) {
     const svcRepo = tx.getRepository(BillerServiceEntity);
-    const found = await svcRepo.findOne({ where: { id: serviceId }, relations: ['fields'] });
-    if (!found) throw new BadRequestError('Service not found', 'SERVICE_NOT_FOUND');
+    const found = await svcRepo.findOne({
+      where: { id: serviceId },
+      relations: ['fields'],
+    });
+    if (!found)
+      throw new BadRequestError('Service not found', 'SERVICE_NOT_FOUND');
     const old = { ...found, fields: found.fields };
 
     if (input.serviceType !== undefined) found.serviceType = input.serviceType;
     if (input.name !== undefined) found.name = input.name;
-    if (input.subscriberLabel !== undefined) found.subscriberLabel = input.subscriberLabel;
-    if (input.minAmount !== undefined) found.minAmount = Money.of(input.minAmount);
-    if (input.maxAmount !== undefined) found.maxAmount = Money.of(input.maxAmount);
+    if (input.subscriberLabel !== undefined)
+      found.subscriberLabel = input.subscriberLabel;
+    if (input.minAmount !== undefined)
+      found.minAmount = Money.of(input.minAmount);
+    if (input.maxAmount !== undefined)
+      found.maxAmount = Money.of(input.maxAmount);
     if (found.minAmount.gt(found.maxAmount)) {
-      throw new BadRequestError('minAmount must be <= maxAmount', 'INVALID_SERVICE_AMOUNT_RANGE');
+      throw new BadRequestError(
+        'minAmount must be <= maxAmount',
+        'INVALID_SERVICE_AMOUNT_RANGE',
+      );
     }
     if (input.active !== undefined) found.active = input.active;
 
@@ -114,7 +130,10 @@ export class BillerServiceCatalogService {
       }
     }
 
-    const withFields = await svcRepo.findOne({ where: { id: saved.id }, relations: ['fields'] });
+    const withFields = await svcRepo.findOne({
+      where: { id: saved.id },
+      relations: ['fields'],
+    });
     await this.audit.record(
       {
         actorId: actor.id,
@@ -130,10 +149,16 @@ export class BillerServiceCatalogService {
     return withFields ?? saved;
   }
 
-  async setServiceActive(serviceId: string, active: boolean, actor: { id: string; role: string }, tx: Tx) {
+  async setServiceActive(
+    serviceId: string,
+    active: boolean,
+    actor: { id: string; role: string },
+    tx: Tx,
+  ) {
     const svcRepo = tx.getRepository(BillerServiceEntity);
     const found = await svcRepo.findOne({ where: { id: serviceId } });
-    if (!found) throw new BadRequestError('Service not found', 'SERVICE_NOT_FOUND');
+    if (!found)
+      throw new BadRequestError('Service not found', 'SERVICE_NOT_FOUND');
     const old = found.active;
     found.active = active;
     await svcRepo.save(found);

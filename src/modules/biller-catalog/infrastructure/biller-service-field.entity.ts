@@ -15,7 +15,9 @@ export class BillerServiceFieldEntity {
   @Column({ name: 'service_id', type: 'uuid' })
   serviceId: string;
 
-  @ManyToOne(() => BillerServiceEntity, (s) => s.fields, { onDelete: 'CASCADE' })
+  @ManyToOne(() => BillerServiceEntity, (s) => s.fields, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'service_id' })
   service: BillerServiceEntity;
 

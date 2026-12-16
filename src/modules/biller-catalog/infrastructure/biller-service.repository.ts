@@ -11,11 +11,17 @@ export class BillerServiceRepository {
   ) {}
 
   findById(id: string): Promise<BillerServiceEntity | null> {
-    return this.repo.findOne({ where: { id }, relations: ['biller', 'fields'] });
+    return this.repo.findOne({
+      where: { id },
+      relations: ['biller', 'fields'],
+    });
   }
 
   findByIdWithBiller(id: string): Promise<BillerServiceEntity | null> {
-    return this.repo.findOne({ where: { id }, relations: ['biller', 'fields'] });
+    return this.repo.findOne({
+      where: { id },
+      relations: ['biller', 'fields'],
+    });
   }
 
   async save(entity: BillerServiceEntity): Promise<BillerServiceEntity> {

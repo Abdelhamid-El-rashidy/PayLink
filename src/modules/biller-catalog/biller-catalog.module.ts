@@ -13,7 +13,11 @@ import { PublicBillerController } from './api/public-biller.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BillerEntity, BillerServiceEntity, BillerServiceFieldEntity]),
+    TypeOrmModule.forFeature([
+      BillerEntity,
+      BillerServiceEntity,
+      BillerServiceFieldEntity,
+    ]),
     AuditModule,
   ],
   providers: [

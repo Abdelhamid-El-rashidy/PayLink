@@ -18,7 +18,11 @@ import { AdminFeesController } from './api/admin-fees.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([FeeRuleEntity, PromotionEntity, SystemLimitEntity]),
+    TypeOrmModule.forFeature([
+      FeeRuleEntity,
+      PromotionEntity,
+      SystemLimitEntity,
+    ]),
     ConfigModule,
     AuditModule,
   ],
@@ -28,7 +32,11 @@ import { AdminFeesController } from './api/admin-fees.controller';
     { provide: LimitsConfig, useClass: DbLimitsConfig },
     PaymentValidationService,
   ],
-  controllers: [AdminLimitsController, AdminReportsController, AdminFeesController],
+  controllers: [
+    AdminLimitsController,
+    AdminReportsController,
+    AdminFeesController,
+  ],
   exports: [FeePolicy, PaymentValidationService, FeeConfigStore, LimitsConfig],
 })
 export class FeesCommissionsModule {}

@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { BillerInactiveError, ServiceInactiveError, ServiceNotFoundError } from '../../../common/domain/errors';
+import {
+  BillerInactiveError,
+  ServiceInactiveError,
+  ServiceNotFoundError,
+} from '../../../common/domain/errors';
 import { BillerCatalogQuery } from '../application/biller-catalog.query';
-import { ActiveBillerView, PayableService, ServiceType } from '../domain/biller.types';
+import {
+  ActiveBillerView,
+  PayableService,
+  ServiceType,
+} from '../domain/biller.types';
 import { BillerRepository } from './biller.repository';
 import { BillerServiceRepository } from './biller-service.repository';
 

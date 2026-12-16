@@ -57,6 +57,8 @@ export class BillerServiceEntity {
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @OneToMany(() => BillerServiceFieldEntity, (f) => f.service, { cascade: true })
+  @OneToMany(() => BillerServiceFieldEntity, (f) => f.service, {
+    cascade: true,
+  })
   fields: BillerServiceFieldEntity[];
 }

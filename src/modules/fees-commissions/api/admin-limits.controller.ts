@@ -39,9 +39,9 @@ export class AdminLimitsController {
   @Patch()
   async updateLimits(
     @Body() body: { key: string; value: string },
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() _user?: { id: string; role: string },
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    void _user;
     await this.uow.run(async (tx) => {
       const repo = tx.getRepository(SystemLimitEntity);
       let row = await repo.findOne({ where: { key: body.key } });
