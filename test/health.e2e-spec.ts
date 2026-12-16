@@ -4,6 +4,7 @@ import { IsString } from 'class-validator';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { Public } from '../src/common/api/public.decorator';
 import { InsufficientFundsError } from '../src/common/domain/errors';
 import { UnitOfWork } from '../src/common/infrastructure/unit-of-work';
 
@@ -14,10 +15,13 @@ class EchoDto {
 // Throwaway controller used only to prove the global pipeline (validation + error filter) end to end.
 @Controller('__probe')
 class ProbeController {
+  @Public()
   @Get('business-rule')
   rule() {
     throw new InsufficientFundsError('1.00', '2.00');
   }
+
+  @Public()
   @Post('echo')
   echo(@Body() dto: EchoDto) {
     return dto;

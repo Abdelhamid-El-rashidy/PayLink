@@ -1,9 +1,11 @@
-import { Module } from '@nestjs/common';
+﻿import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PlatformModule } from './common/platform.module';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { AccountsWalletModule } from './modules/accounts-wallet';
+import { AuthModule } from './modules/auth';
 
 @Module({
   imports: [
@@ -11,8 +13,8 @@ import { HealthModule } from './health/health.module';
     DatabaseModule,
     PlatformModule,
     HealthModule,
-    // Feature modules are added here as they are built:
-    // AccountsWalletModule, AuthModule, AuditModule ...
+    AccountsWalletModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
