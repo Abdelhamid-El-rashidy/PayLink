@@ -5,7 +5,6 @@ import { LimitsConfig } from '../../config/limits.config';
 import { FeeConfigStore } from './application/fee-config.store';
 import { FeePolicy } from './application/fee-policy.port';
 import { FeePolicyService } from './application/fee-policy.service';
-import { PaymentValidationService } from './application/payment-validation.service';
 import { FeeRuleEntity } from './infrastructure/fee-rule.entity';
 import { PromotionEntity } from './infrastructure/promotion.entity';
 import { SystemLimitEntity } from './infrastructure/system-limit.entity';
@@ -30,13 +29,12 @@ import { AdminFeesController } from './api/admin-fees.controller';
     { provide: FeeConfigStore, useClass: DbFeeConfigStore },
     { provide: FeePolicy, useClass: FeePolicyService },
     { provide: LimitsConfig, useClass: DbLimitsConfig },
-    PaymentValidationService,
   ],
   controllers: [
     AdminLimitsController,
     AdminReportsController,
     AdminFeesController,
   ],
-  exports: [FeePolicy, PaymentValidationService, FeeConfigStore, LimitsConfig],
+  exports: [FeePolicy, FeeConfigStore, LimitsConfig],
 })
 export class FeesCommissionsModule {}
