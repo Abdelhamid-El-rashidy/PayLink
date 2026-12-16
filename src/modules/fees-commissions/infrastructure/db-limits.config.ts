@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Money } from '../../../common/domain/money';
 import { LimitsConfig } from '../../../config/limits.config';
 import { VerificationLevel } from '../../accounts-wallet/domain/enums';
@@ -21,7 +21,10 @@ export class DbLimitsConfig extends LimitsConfig {
   }
 
   async dailyLimit(level: VerificationLevel): Promise<Money> {
-    const key = level === VerificationLevel.VERIFIED ? 'DAILY_LIMIT_VERIFIED' : 'DAILY_LIMIT_BASIC';
+    const key =
+      level === VerificationLevel.VERIFIED
+        ? 'DAILY_LIMIT_VERIFIED'
+        : 'DAILY_LIMIT_BASIC';
     const fallback = key === 'DAILY_LIMIT_VERIFIED' ? '30000' : '5000';
     return Money.of(await this.getKey(key, fallback));
   }

@@ -5,7 +5,6 @@ import { FeeConfigStore } from '../application/fee-config.store';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { ServiceType } from '../application/fee-policy.port';
-import { Money } from '../../../common/domain/money';
 
 @Controller('admin/config/fees')
 @UseGuards(RolesGuard)
@@ -24,12 +23,19 @@ export class AdminFeesController {
 
   @Put()
   async putFee(
-    @Body() body: { serviceType: ServiceType; billerId?: string | null; rule: any },
+    @Body()
+    body: { serviceType: ServiceType; billerId?: string | null; rule: any },
     @CurrentUser() user: { id: string; role: string } | undefined,
   ) {
     const actor = user ?? { id: 'system', role: 'ADMIN' };
     await this.uow.run((tx) =>
-      this.store.setRule(body.serviceType, body.billerId ?? null, body.rule, actor.id, tx),
+      this.store.setRule(
+        body.serviceType,
+        body.billerId ?? null,
+        body.rule,
+        actor.id,
+        tx,
+      ),
     );
     return { ok: true };
   }

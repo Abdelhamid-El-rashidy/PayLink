@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
 import { BadRequestError } from '../../../common/domain/errors';
-import { Money } from '../../../common/domain/money';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
 import { AuditLogService } from '../../audit/application/audit-log.service';
 import { CreateBillerInput, UpdateBillerInput } from '../domain/biller.types';
@@ -17,7 +15,11 @@ export class BillerCatalogService {
     tx: Tx,
   ): Promise<BillerEntity> {
     const repo = tx.getRepository(BillerEntity);
-    const entity = repo.create({ name: input.name, protocol: input.protocol, active: input.active ?? true });
+    const entity = repo.create({
+      name: input.name,
+      protocol: input.protocol,
+      active: input.active ?? true,
+    });
     const saved = await repo.save(entity);
     await this.audit.record(
       {
@@ -26,7 +28,12 @@ export class BillerCatalogService {
         action: 'BILLER_CREATED',
         entityType: 'Biller',
         entityId: saved.id,
-        newValue: { id: saved.id, name: saved.name, protocol: saved.protocol, active: saved.active },
+        newValue: {
+          id: saved.id,
+          name: saved.name,
+          protocol: saved.protocol,
+          active: saved.active,
+        },
       },
       tx,
     );
@@ -41,8 +48,14 @@ export class BillerCatalogService {
   ): Promise<BillerEntity> {
     const repo = tx.getRepository(BillerEntity);
     const found = await repo.findOne({ where: { id } });
-    if (!found) throw new BadRequestError('Biller not found', 'BILLER_NOT_FOUND');
-    const old = { id: found.id, name: found.name, protocol: found.protocol, active: found.active };
+    if (!found)
+      throw new BadRequestError('Biller not found', 'BILLER_NOT_FOUND');
+    const old = {
+      id: found.id,
+      name: found.name,
+      protocol: found.protocol,
+      active: found.active,
+    };
     if (input.name !== undefined) found.name = input.name;
     if (input.protocol !== undefined) found.protocol = input.protocol;
     if (input.active !== undefined) found.active = input.active;
@@ -55,7 +68,12 @@ export class BillerCatalogService {
         entityType: 'Biller',
         entityId: saved.id,
         oldValue: old,
-        newValue: { id: saved.id, name: saved.name, protocol: saved.protocol, active: saved.active },
+        newValue: {
+          id: saved.id,
+          name: saved.name,
+          protocol: saved.protocol,
+          active: saved.active,
+        },
       },
       tx,
     );
@@ -70,7 +88,8 @@ export class BillerCatalogService {
   ): Promise<void> {
     const repo = tx.getRepository(BillerEntity);
     const found = await repo.findOne({ where: { id } });
-    if (!found) throw new BadRequestError('Biller not found', 'BILLER_NOT_FOUND');
+    if (!found)
+      throw new BadRequestError('Biller not found', 'BILLER_NOT_FOUND');
     const old = found.active;
     found.active = active;
     await repo.save(found);

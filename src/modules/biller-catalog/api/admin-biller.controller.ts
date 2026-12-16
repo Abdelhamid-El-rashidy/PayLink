@@ -1,4 +1,11 @@
-import { Body, Controller, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { Roles } from '../../../common/api/roles.decorator';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
@@ -36,7 +43,9 @@ export class AdminBillerController {
     @CurrentUser() user: { id: string; role: string } | undefined,
   ) {
     const actor = user ?? { id: 'system', role: 'ADMIN' };
-    return this.uow.run((tx) => this.billers.updateBiller(billerId, dto, actor, tx));
+    return this.uow.run((tx) =>
+      this.billers.updateBiller(billerId, dto, actor, tx),
+    );
   }
 
   @Patch(':billerId/active')
@@ -46,7 +55,9 @@ export class AdminBillerController {
     @CurrentUser() user: { id: string; role: string } | undefined,
   ) {
     const actor = user ?? { id: 'system', role: 'ADMIN' };
-    await this.uow.run((tx) => this.billers.setBillerActive(billerId, body.active, actor, tx));
+    await this.uow.run((tx) =>
+      this.billers.setBillerActive(billerId, body.active, actor, tx),
+    );
     return { ok: true };
   }
 
@@ -73,7 +84,9 @@ export class AdminBillerController {
         sortOrder: f.sortOrder,
       })),
     };
-    return this.uow.run((tx) => this.services.createService(billerId, input, actor, tx));
+    return this.uow.run((tx) =>
+      this.services.createService(billerId, input, actor, tx),
+    );
   }
 
   @Patch('services/:serviceId')
@@ -99,7 +112,9 @@ export class AdminBillerController {
         sortOrder: f.sortOrder,
       })),
     };
-    return this.uow.run((tx) => this.services.updateService(serviceId, input, actor, tx));
+    return this.uow.run((tx) =>
+      this.services.updateService(serviceId, input, actor, tx),
+    );
   }
 
   @Patch('services/:serviceId/active')
@@ -109,7 +124,9 @@ export class AdminBillerController {
     @CurrentUser() user: { id: string; role: string } | undefined,
   ) {
     const actor = user ?? { id: 'system', role: 'ADMIN' };
-    await this.uow.run((tx) => this.services.setServiceActive(serviceId, body.active, actor, tx));
+    await this.uow.run((tx) =>
+      this.services.setServiceActive(serviceId, body.active, actor, tx),
+    );
     return { ok: true };
   }
 }

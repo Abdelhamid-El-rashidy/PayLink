@@ -1,7 +1,6 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
 import { RolesGuard } from '../../../common/api/roles.guard';
-import { Public } from '../../../common/api/public.decorator';
 
 export abstract class ReportingPort {
   abstract dailyTotals(day: { start: Date; end: Date }): Promise<{
