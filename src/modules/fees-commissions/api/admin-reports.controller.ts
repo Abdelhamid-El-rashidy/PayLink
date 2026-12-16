@@ -1,4 +1,11 @@
-import { Controller, Get, Inject, Optional, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Optional,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
 import { Role } from '../../auth/domain/role.enum';
 import { RolesGuard } from '../../../common/api/roles.guard';
@@ -18,7 +25,9 @@ export abstract class ReportingPort {
 @Roles(Role.ADMIN)
 export class AdminReportsController {
   constructor(
-    @Optional() @Inject(ReportingPort) private readonly reporting?: ReportingPort,
+    @Optional()
+    @Inject(ReportingPort)
+    private readonly reporting?: ReportingPort,
   ) {}
 
   @Get('daily-totals')

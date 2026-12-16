@@ -5,7 +5,10 @@ import { LimitsConfig } from '../../config/limits.config';
 import { FeeConfigStore } from './application/fee-config.store';
 import { FeePolicy } from './application/fee-policy.port';
 import { FeePolicyService } from './application/fee-policy.service';
-import { AccountSecurityPort, PaymentStatsPort } from './application/fraud-ports';
+import {
+  AccountSecurityPort,
+  PaymentStatsPort,
+} from './application/fraud-ports';
 import { PaymentValidationService } from './application/payment-validation.service';
 import { FeeRuleEntity } from './infrastructure/fee-rule.entity';
 import { PromotionEntity } from './infrastructure/promotion.entity';
