@@ -6,6 +6,9 @@ import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { AccountsWalletModule } from './modules/accounts-wallet';
 import { AuthModule } from './modules/auth';
+import { AuditModule } from './modules/audit/audit.module';
+import { BillerCatalogModule } from './modules/biller-catalog/biller-catalog.module';
+import { FeesCommissionsModule } from './modules/fees-commissions/fees-commissions.module';
 
 @Module({
   imports: [
@@ -15,6 +18,11 @@ import { AuthModule } from './modules/auth';
     HealthModule,
     AccountsWalletModule,
     AuthModule,
+    AuditModule,
+    BillerCatalogModule,
+    FeesCommissionsModule,
+    // Feature modules are added here as they are built:
+    // AccountsWalletModule, AuthModule ...
   ],
 })
 export class AppModule {}
