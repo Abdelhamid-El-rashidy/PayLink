@@ -1,0 +1,6 @@
+export enum BillerProtocol {
+  REST_JSON = 'REST_JSON',
+  SOAP_XML = 'SOAP_XML',
+  ASYNC_CALLBACK = 'ASYNC_CALLBACK',
+  BATCH_CSV = 'BATCH_CSV',
+}

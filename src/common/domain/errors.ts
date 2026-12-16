@@ -103,6 +103,30 @@ export class AccountBlockedError extends BusinessRuleError {
   }
 }
 
+export class BillerNotFoundError extends NotFoundError {
+  constructor(billerId: string) {
+    super(`Biller ${billerId} not found`, 'BILLER_NOT_FOUND', { billerId });
+  }
+}
+
+export class ServiceNotFoundError extends NotFoundError {
+  constructor(serviceId: string) {
+    super(`Service ${serviceId} not found`, 'SERVICE_NOT_FOUND', { serviceId });
+  }
+}
+
+export class BillerInactiveError extends BusinessRuleError {
+  constructor(billerId: string) {
+    super('BILLER_INACTIVE', 'Biller is not active', { billerId });
+  }
+}
+
+export class ServiceInactiveError extends BusinessRuleError {
+  constructor(serviceId: string) {
+    super('SERVICE_INACTIVE', 'Service is not active', { serviceId });
+  }
+}
+
 export class InvalidStateTransitionError extends BusinessRuleError {
   constructor(from: string, to: string) {
     super(
