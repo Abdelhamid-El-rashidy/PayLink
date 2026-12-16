@@ -8,6 +8,8 @@ import { BillerCatalogQueryImpl } from './infrastructure/biller-catalog.query.im
 import { BillerEntity } from './infrastructure/biller.entity';
 import { BillerServiceEntity } from './infrastructure/biller-service.entity';
 import { BillerServiceFieldEntity } from './infrastructure/biller-service-field.entity';
+import { BillerRepository } from './infrastructure/biller.repository';
+import { BillerServiceRepository } from './infrastructure/biller-service.repository';
 import { AdminBillerController } from './api/admin-biller.controller';
 import { PublicBillerController } from './api/public-biller.controller';
 
@@ -23,6 +25,8 @@ import { PublicBillerController } from './api/public-biller.controller';
   providers: [
     BillerCatalogService,
     BillerServiceCatalogService,
+    BillerRepository,
+    BillerServiceRepository,
     { provide: BillerCatalogQuery, useClass: BillerCatalogQueryImpl },
   ],
   controllers: [AdminBillerController, PublicBillerController],
