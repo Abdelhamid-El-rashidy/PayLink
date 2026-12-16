@@ -103,6 +103,30 @@ export class AccountBlockedError extends BusinessRuleError {
   }
 }
 
+export class BillerNotFoundError extends NotFoundError {
+  constructor(billerId: string) {
+    super(`Biller ${billerId} not found`, 'BILLER_NOT_FOUND', { billerId });
+  }
+}
+
+export class ServiceNotFoundError extends NotFoundError {
+  constructor(serviceId: string) {
+    super(`Service ${serviceId} not found`, 'SERVICE_NOT_FOUND', { serviceId });
+  }
+}
+
+export class BillerInactiveError extends BusinessRuleError {
+  constructor(billerId: string) {
+    super('BILLER_INACTIVE', 'Biller is not active', { billerId });
+  }
+}
+
+export class ServiceInactiveError extends BusinessRuleError {
+  constructor(serviceId: string) {
+    super('SERVICE_INACTIVE', 'Service is not active', { serviceId });
+  }
+}
+
 export class InvalidStateTransitionError extends BusinessRuleError {
   constructor(from: string, to: string) {
     super(
@@ -119,6 +143,38 @@ export class IdempotencyConflictError extends ConflictError {
     super(
       'Idempotency key was already used with a different request',
       'IDEMPOTENCY_CONFLICT',
+    );
+  }
+}
+
+export class AmountOutOfRangeError extends BusinessRuleError {
+  constructor(min: string, max: string, actual: string) {
+    super('AMOUNT_OUT_OF_RANGE', 'Payment amount is outside allowed limits', {
+      min,
+      max,
+      actual,
+    });
+  }
+}
+
+export class DailyLimitExceededError extends BusinessRuleError {
+  constructor(limit: string, used: string, attempted: string) {
+    super('DAILY_LIMIT_EXCEEDED', 'Daily payment limit would be exceeded', {
+      limit,
+      used,
+      attempted,
+    });
+  }
+}
+
+export class VelocityBlockedError extends BusinessRuleError {
+  constructor(blockedUntil: Date) {
+    super(
+      'VELOCITY_BLOCKED',
+      'Account is temporarily blocked due to rapid payments',
+      {
+        blockedUntil: blockedUntil.toISOString(),
+      },
     );
   }
 }
