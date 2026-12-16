@@ -12,6 +12,9 @@ import { SystemLimitEntity } from './infrastructure/system-limit.entity';
 import { DbFeeConfigStore } from './infrastructure/db-fee-config.store';
 import { DbLimitsConfig } from './infrastructure/db-limits.config';
 import { AuditModule } from '../audit/audit.module';
+import { AdminLimitsController } from './api/admin-limits.controller';
+import { AdminReportsController } from './api/admin-reports.controller';
+import { AdminFeesController } from './api/admin-fees.controller';
 
 @Module({
   imports: [
@@ -25,6 +28,7 @@ import { AuditModule } from '../audit/audit.module';
     { provide: LimitsConfig, useClass: DbLimitsConfig },
     PaymentValidationService,
   ],
+  controllers: [AdminLimitsController, AdminReportsController, AdminFeesController],
   exports: [FeePolicy, PaymentValidationService, FeeConfigStore, LimitsConfig],
 })
 export class FeesCommissionsModule {}
