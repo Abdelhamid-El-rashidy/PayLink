@@ -49,4 +49,13 @@ export class AccountsRepository {
     const wallet = repo.create({ accountId, currency: 'EGP' });
     return repo.save(wallet);
   }
+
+  async markVerified(accountId: string, tx: Tx): Promise<void> {
+    await tx
+      .getRepository(AccountEntity)
+      .update(
+        { id: accountId },
+        { verificationLevel: VerificationLevel.VERIFIED },
+      );
+  }
 }

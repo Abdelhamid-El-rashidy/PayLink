@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
+import { Role } from '../../auth/domain/role.enum';
 import { RolesGuard } from '../../../common/api/roles.guard';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
@@ -11,7 +12,7 @@ import { Repository } from 'typeorm';
 
 @Controller('admin/config/limits')
 @UseGuards(RolesGuard)
-@Roles('ADMIN')
+@Roles(Role.ADMIN)
 export class AdminLimitsController {
   constructor(
     private readonly limits: LimitsConfig,
