@@ -4,6 +4,8 @@ import { PlatformModule } from './common/platform.module';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { AccountsWalletModule } from './modules/accounts-wallet';
+import { AuthModule } from './modules/auth';
 import { AuditModule } from './modules/audit/audit.module';
 import { BillerCatalogModule } from './modules/biller-catalog/biller-catalog.module';
 import { FeesCommissionsModule } from './modules/fees-commissions/fees-commissions.module';
@@ -14,6 +16,8 @@ import { FeesCommissionsModule } from './modules/fees-commissions/fees-commissio
     DatabaseModule,
     PlatformModule,
     HealthModule,
+    AccountsWalletModule,
+    AuthModule,
     AuditModule,
     BillerCatalogModule,
     FeesCommissionsModule,
