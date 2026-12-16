@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
+import { Role } from '../../auth/domain/role.enum';
 import { RolesGuard } from '../../../common/api/roles.guard';
 import { FeeConfigStore } from '../application/fee-config.store';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
@@ -8,7 +9,7 @@ import { ServiceType } from '../application/fee-policy.port';
 
 @Controller('admin/config/fees')
 @UseGuards(RolesGuard)
-@Roles('ADMIN')
+@Roles(Role.ADMIN)
 export class AdminFeesController {
   constructor(
     private readonly store: FeeConfigStore,

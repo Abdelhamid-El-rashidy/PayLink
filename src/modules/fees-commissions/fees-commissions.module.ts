@@ -5,12 +5,15 @@ import { LimitsConfig } from '../../config/limits.config';
 import { FeeConfigStore } from './application/fee-config.store';
 import { FeePolicy } from './application/fee-policy.port';
 import { FeePolicyService } from './application/fee-policy.service';
+import { AccountSecurityPort, PaymentStatsPort } from './application/fraud-ports';
 import { PaymentValidationService } from './application/payment-validation.service';
 import { FeeRuleEntity } from './infrastructure/fee-rule.entity';
 import { PromotionEntity } from './infrastructure/promotion.entity';
 import { SystemLimitEntity } from './infrastructure/system-limit.entity';
 import { DbFeeConfigStore } from './infrastructure/db-fee-config.store';
 import { DbLimitsConfig } from './infrastructure/db-limits.config';
+import { NoopAccountSecurityAdapter } from './infrastructure/noop-account-security.adapter';
+import { NoopPaymentStatsAdapter } from './infrastructure/noop-payment-stats.adapter';
 import { AuditModule } from '../audit/audit.module';
 import { AdminLimitsController } from './api/admin-limits.controller';
 import { AdminReportsController } from './api/admin-reports.controller';
@@ -30,6 +33,8 @@ import { AdminFeesController } from './api/admin-fees.controller';
     { provide: FeeConfigStore, useClass: DbFeeConfigStore },
     { provide: FeePolicy, useClass: FeePolicyService },
     { provide: LimitsConfig, useClass: DbLimitsConfig },
+    { provide: AccountSecurityPort, useClass: NoopAccountSecurityAdapter },
+    { provide: PaymentStatsPort, useClass: NoopPaymentStatsAdapter },
     PaymentValidationService,
   ],
   controllers: [

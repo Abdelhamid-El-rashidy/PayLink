@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { Roles } from '../../../common/api/roles.decorator';
+import { Role } from '../../auth/domain/role.enum';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { RolesGuard } from '../../../common/api/roles.guard';
 import { BillerCatalogService } from '../application/biller-catalog.service';
@@ -19,7 +20,7 @@ import { UpdateServiceDto } from './dto/update-service.dto';
 
 @Controller('admin/billers')
 @UseGuards(RolesGuard)
-@Roles('ADMIN')
+@Roles(Role.ADMIN)
 export class AdminBillerController {
   constructor(
     private readonly billers: BillerCatalogService,
