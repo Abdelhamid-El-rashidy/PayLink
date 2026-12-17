@@ -8,6 +8,19 @@ import { Money } from '../../../common/domain/money';
 export const TOP_UP_MIN = Money.of('5.00');
 export const TOP_UP_MAX = Money.of('10000.00');
 
+/** Confirmed key lifetime: a key replays its original result for 24 hours. */
+export const TOP_UP_KEY_TTL_MS = 24 * 60 * 60 * 1000;
+
+export type TopUpChannel = 'CARD' | 'AGENT_CASH';
+
+/** Stable request identity for idempotency conflict detection (CONVENTIONS §6). */
+export function topUpFingerprint(input: {
+  amount: Money;
+  channel: TopUpChannel;
+}): string {
+  return `${input.channel}:${input.amount.toString()}`;
+}
+
 export function assertTopUpAmount(
   amount: Money,
   dailyLimit: Money,

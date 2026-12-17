@@ -12,6 +12,30 @@ export interface WalletBalances {
   held: string;
 }
 
+/** Status shown in history; derived from the entry type, never stored. */
+export type LedgerEntryStatus = 'COMPLETED' | 'HELD' | 'CAPTURED' | 'RELEASED';
+
+const ENTRY_STATUS: Record<LedgerEntryType, LedgerEntryStatus> = {
+  [LedgerEntryType.TOP_UP]: 'COMPLETED',
+  [LedgerEntryType.HOLD_PLACED]: 'HELD',
+  [LedgerEntryType.HOLD_CAPTURED]: 'CAPTURED',
+  [LedgerEntryType.HOLD_RELEASED]: 'RELEASED',
+  [LedgerEntryType.FEE_CREDIT]: 'COMPLETED',
+  [LedgerEntryType.COMMISSION_CREDIT]: 'COMPLETED',
+  [LedgerEntryType.REFUND]: 'COMPLETED',
+};
+
+export function statusForEntry(type: LedgerEntryType): LedgerEntryStatus {
+  const status = ENTRY_STATUS[type];
+  if (!status) {
+    throw new BusinessRuleError(
+      'UNKNOWN_LEDGER_ENTRY_TYPE',
+      `Unsupported ledger entry type ${String(type)}`,
+    );
+  }
+  return status;
+}
+
 /** The only valid money movements. Every row is append-only and has exactly one effect. */
 const EFFECTS: Record<
   LedgerEntryType,
