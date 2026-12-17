@@ -100,6 +100,7 @@ function setup(
     findWalletByAccountId: jest.fn().mockResolvedValue(wallet),
   };
   const ledger = {
+    lockWallet: jest.fn(),
     append: jest.fn(async (input) => ({
       id: 'entry-1',
       walletId: input.walletId,
@@ -193,6 +194,28 @@ describe('WalletService (T3)', () => {
       result,
       tx,
     );
+  });
+
+  it('locks the wallet before checking the daily limit', async () => {
+    const { service, ledger } = setup();
+
+    await service.topUpByCard(cardInput);
+
+    expect(ledger.lockWallet).toHaveBeenCalledWith('wallet-1', tx);
+    expect(ledger.lockWallet.mock.invocationCallOrder[0]).toBeLessThan(
+      ledger.sumTopUps.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('rejects a blank idempotency key before authorising or moving money', async () => {
+    const { service, card, ledger, topUps } = setup();
+
+    await expect(
+      service.topUpByCard({ ...cardInput, idempotencyKey: '   ' }),
+    ).rejects.toMatchObject({ code: 'INVALID_IDEMPOTENCY_KEY' });
+    expect(card.authorize).not.toHaveBeenCalled();
+    expect(ledger.append).not.toHaveBeenCalled();
+    expect(topUps.insert).not.toHaveBeenCalled();
   });
 
   it('records a declined card without touching the ledger and reports the reason', async () => {

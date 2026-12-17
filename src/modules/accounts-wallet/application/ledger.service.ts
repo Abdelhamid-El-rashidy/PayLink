@@ -40,6 +40,11 @@ export class LedgerService {
    * The only way a balance can change. One entry -> exactly one audit record in the same tx
    * (NFR-5). Rejects an append that would drive a balance negative (NFR-1).
    */
+  /** Call before any balance-dependent check so concurrent appends cannot both pass it. */
+  async lockWallet(walletId: string, tx: Tx): Promise<void> {
+    await this.repo.lockWallet(walletId, tx);
+  }
+
   async append(input: LedgerAppendInput, tx: Tx): Promise<LedgerEntryRecord> {
     await this.repo.lockWallet(input.walletId, tx);
     const existing = await this.repo.findInputs(input.walletId, tx);

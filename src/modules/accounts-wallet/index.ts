@@ -47,6 +47,9 @@ export {
   paginate,
 } from './domain/pagination';
 export {
+  assertTopUpAmount,
+  cardApproved,
+  isValidIdempotencyKey,
   TOP_UP_KEY_TTL_MS,
   TOP_UP_MAX,
   TOP_UP_MIN,

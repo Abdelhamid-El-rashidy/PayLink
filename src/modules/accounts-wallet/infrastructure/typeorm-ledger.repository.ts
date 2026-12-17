@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { NotFoundError } from '../../../common/domain/errors';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
 import { LedgerEntryType } from '../domain/enums';
 import { NormalizedPage } from '../domain/pagination';
@@ -34,10 +35,11 @@ export class TypeOrmLedgerRepository extends LedgerRepository {
   }
 
   async lockWallet(walletId: string, tx: Tx): Promise<void> {
-    await tx.query(
+    const rows = await tx.query(
       'SELECT wallet_id FROM wallet WHERE wallet_id = $1 FOR UPDATE',
       [walletId],
     );
+    if (rows.length === 0) throw new NotFoundError('Wallet not found');
   }
 
   async findInputs(walletId: string, tx: Tx) {

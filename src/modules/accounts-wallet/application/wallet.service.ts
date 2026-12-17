@@ -25,6 +25,7 @@ import {
 } from '../domain/pagination';
 import {
   assertTopUpAmount,
+  isValidIdempotencyKey,
   TopUpChannel,
   TOP_UP_KEY_TTL_MS,
   topUpFingerprint,
@@ -210,6 +211,13 @@ export class WalletService {
     request: TopUpRequest,
     tx: Tx,
   ): Promise<TopUpOutcome> {
+    if (!isValidIdempotencyKey(request.idempotencyKey)) {
+      throw new BadRequestError(
+        'idempotencyKey must be a non-blank string of at most 200 characters',
+        'INVALID_IDEMPOTENCY_KEY',
+      );
+    }
+
     const now = this.clock.now();
     // Serialise duplicate submissions for the same account + key under READ COMMITTED.
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
@@ -242,6 +250,10 @@ export class WalletService {
     }
     this.assertActive(account);
     const wallet = await this.requireWallet(request.accountId, tx);
+
+    // Serialise the daily-limit read with every ledger append on this wallet. Without this,
+    // two different keys could both read the same "used today" and both exceed the limit.
+    await this.ledger.lockWallet(wallet.id, tx);
 
     const [dailyLimit, usedToday] = await Promise.all([
       this.limits.dailyLimit(account.verificationLevel),
