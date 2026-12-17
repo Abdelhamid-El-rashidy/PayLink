@@ -17,7 +17,12 @@ import { Role } from '../../auth/domain/role.enum';
 import { Account } from '../domain/account';
 import { AccountType, LedgerEntryType } from '../domain/enums';
 import { statusForEntry, LedgerEntryStatus } from '../domain/ledger';
-import { Page, PageRequest, normalizePage, paginate } from '../domain/pagination';
+import {
+  Page,
+  PageRequest,
+  normalizePage,
+  paginate,
+} from '../domain/pagination';
 import {
   assertTopUpAmount,
   TopUpChannel,
@@ -92,6 +97,11 @@ interface TopUpRequest {
   authorize: () => Promise<CardAuthorization>;
 }
 
+/** A decline is a committed result (so its key replays), not a rolled-back exception. */
+type TopUpOutcome =
+  | { kind: 'COMPLETED'; result: TopUpResult }
+  | { kind: 'DECLINED'; reason: string };
+
 @Injectable()
 export class WalletService {
   constructor(
@@ -143,7 +153,7 @@ export class WalletService {
   }
 
   async topUpByCard(input: CardTopUpInput): Promise<TopUpResult> {
-    return this.uow.run((tx) =>
+    const outcome = await this.uow.run((tx) =>
       this.processTopUp(
         {
           accountId: input.accountId,
@@ -157,13 +167,14 @@ export class WalletService {
         tx,
       ),
     );
+    return this.finish(outcome);
   }
 
   async topUpByCash(input: AgentCashTopUpInput): Promise<TopUpResult> {
     if (input.actor.actorRole !== Role.AGENT) {
       throw new ForbiddenError('Only agents can submit cash top-ups');
     }
-    return this.uow.run(async (tx) => {
+    const outcome = await this.uow.run(async (tx) => {
       const agentAccount = await this.requireAccount(input.agentAccountId, tx);
       if (agentAccount.type !== AccountType.AGENT) {
         throw new ForbiddenError('Only agent accounts can submit cash top-ups');
@@ -183,12 +194,22 @@ export class WalletService {
         tx,
       );
     });
+    return this.finish(outcome);
+  }
+
+  private finish(outcome: TopUpOutcome): TopUpResult {
+    if (outcome.kind === 'DECLINED') {
+      throw new BusinessRuleError(outcome.reason, 'Top-up was declined', {
+        reason: outcome.reason,
+      });
+    }
+    return outcome.result;
   }
 
   private async processTopUp(
     request: TopUpRequest,
     tx: Tx,
-  ): Promise<TopUpResult> {
+  ): Promise<TopUpOutcome> {
     const now = this.clock.now();
     // Serialise duplicate submissions for the same account + key under READ COMMITTED.
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
@@ -235,7 +256,8 @@ export class WalletService {
         this.newRecord(request, wallet.id, 'DECLINED', reason, now),
         tx,
       );
-      throw new BusinessRuleError(reason, 'Top-up was declined', { reason });
+      // Return (not throw) so the decline record commits; finish() reports the 422 after commit.
+      return { kind: 'DECLINED', reason };
     }
 
     const record = await this.topUps.insert(
@@ -274,15 +296,20 @@ export class WalletService {
       result as unknown as Record<string, unknown>,
       tx,
     );
-    return result;
+    return { kind: 'COMPLETED', result };
   }
 
-  private replay(record: TopUpRecord): TopUpResult {
+  private replay(record: TopUpRecord): TopUpOutcome {
     if (record.status === 'DECLINED') {
-      const reason = record.declineReason ?? 'CARD_DECLINED';
-      throw new BusinessRuleError(reason, 'Top-up was declined', { reason });
+      return {
+        kind: 'DECLINED',
+        reason: record.declineReason ?? 'CARD_DECLINED',
+      };
     }
-    return record.response as unknown as TopUpResult;
+    return {
+      kind: 'COMPLETED',
+      result: record.response as unknown as TopUpResult,
+    };
   }
 
   private newRecord(

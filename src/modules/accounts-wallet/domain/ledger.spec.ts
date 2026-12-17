@@ -6,10 +6,10 @@ import {
   statusForEntry,
 } from './ledger';
 
-const entry = (
-  type: LedgerEntryType,
-  amount: string,
-): LedgerEntryInput => ({ type, amount: Money.of(amount) });
+const entry = (type: LedgerEntryType, amount: string): LedgerEntryInput => ({
+  type,
+  amount: Money.of(amount),
+});
 
 describe('ledger balances', () => {
   it('reports zero balances for a wallet with no entries', () => {
@@ -93,9 +93,7 @@ describe('ledger balances', () => {
     expect(statusForEntry(LedgerEntryType.HOLD_CAPTURED)).toBe('CAPTURED');
     expect(statusForEntry(LedgerEntryType.HOLD_RELEASED)).toBe('RELEASED');
     expect(statusForEntry(LedgerEntryType.FEE_CREDIT)).toBe('COMPLETED');
-    expect(statusForEntry(LedgerEntryType.COMMISSION_CREDIT)).toBe(
-      'COMPLETED',
-    );
+    expect(statusForEntry(LedgerEntryType.COMMISSION_CREDIT)).toBe('COMPLETED');
     expect(statusForEntry(LedgerEntryType.REFUND)).toBe('COMPLETED');
   });
 });

@@ -226,6 +226,25 @@ describe('WalletService (T3)', () => {
     expect(topUps.insert).not.toHaveBeenCalled();
   });
 
+  it('replays a committed card decline without re-authorising', async () => {
+    const declined: TopUpRecord = {
+      ...existingRecord(),
+      status: 'DECLINED',
+      declineReason: 'CARD_DECLINED',
+      ledgerEntryId: null,
+      response: {},
+    };
+    const { service, card, ledger, topUps } = setup({ existing: declined });
+
+    await expect(service.topUpByCard(cardInput)).rejects.toMatchObject({
+      code: 'CARD_DECLINED',
+      details: { reason: 'CARD_DECLINED' },
+    });
+    expect(card.authorize).not.toHaveBeenCalled();
+    expect(ledger.append).not.toHaveBeenCalled();
+    expect(topUps.insert).not.toHaveBeenCalled();
+  });
+
   it('rejects the same key used with a different amount', async () => {
     const { service, ledger } = setup({
       existing: existingRecord('CARD:600.00'),
@@ -260,7 +279,10 @@ describe('WalletService (T3)', () => {
     ).rejects.toMatchObject({ code: 'DAILY_LIMIT_EXCEEDED' });
     expect(ledger.sumTopUps).toHaveBeenCalledWith(
       'wallet-1',
-      expect.objectContaining({ start: expect.any(Date), end: expect.any(Date) }),
+      expect.objectContaining({
+        start: expect.any(Date),
+        end: expect.any(Date),
+      }),
       tx,
     );
     expect(ledger.append).not.toHaveBeenCalled();

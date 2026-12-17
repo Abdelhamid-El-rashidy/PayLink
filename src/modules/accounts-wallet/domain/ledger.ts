@@ -98,7 +98,9 @@ export function applyEntry(
 }
 
 /** Wallet balances are derived, never stored: they are the sum of all ledger entries. */
-export function balancesFromEntries(entries: ReadonlyArray<LedgerEntryInput>): WalletBalances {
+export function balancesFromEntries(
+  entries: ReadonlyArray<LedgerEntryInput>,
+): WalletBalances {
   const totals = entries.reduce(applyEntry, {
     available: Money.zero(),
     held: Money.zero(),
