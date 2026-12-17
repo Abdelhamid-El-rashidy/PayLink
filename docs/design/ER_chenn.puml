@@ -129,6 +129,24 @@ entity "ReconciliationDifference" as diff {
   note
 }
 
+entity "IdempotencyRecord" as idempotency_record {
+  record_id <<key>>
+  scope
+  idempotency_key
+  request_hash
+  status
+  payment_id <<FK>>
+  response_snapshot
+  created_at
+  expires_at
+}
+
+relationship "resolves" as resolves {
+}
+
+idempotency_record -0- resolves
+resolves -0- payment
+
 ' ===== Relationships =====
 relationship "owns" as owns {
 }
