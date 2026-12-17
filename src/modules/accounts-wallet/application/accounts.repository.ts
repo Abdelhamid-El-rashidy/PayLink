@@ -58,4 +58,12 @@ export class AccountsRepository {
         { verificationLevel: VerificationLevel.VERIFIED },
       );
   }
+
+  async updateSecurityState(
+    accountId: string,
+    patch: { blocked?: boolean; blockedUntil?: Date | null },
+    tx: Tx,
+  ): Promise<void> {
+    await tx.getRepository(AccountEntity).update({ id: accountId }, patch);
+  }
 }

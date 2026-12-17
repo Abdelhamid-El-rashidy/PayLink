@@ -15,9 +15,12 @@ import { PromotionEntity } from './infrastructure/promotion.entity';
 import { SystemLimitEntity } from './infrastructure/system-limit.entity';
 import { DbFeeConfigStore } from './infrastructure/db-fee-config.store';
 import { DbLimitsConfig } from './infrastructure/db-limits.config';
-import { NoopAccountSecurityAdapter } from './infrastructure/noop-account-security.adapter';
 import { NoopPaymentStatsAdapter } from './infrastructure/noop-payment-stats.adapter';
 import { AuditModule } from '../audit/audit.module';
+import {
+  AccountsWalletModule,
+  DbAccountSecurityAdapter,
+} from '../accounts-wallet';
 import { AdminLimitsController } from './api/admin-limits.controller';
 import { AdminReportsController } from './api/admin-reports.controller';
 import { AdminFeesController } from './api/admin-fees.controller';
@@ -31,12 +34,13 @@ import { AdminFeesController } from './api/admin-fees.controller';
     ]),
     ConfigModule,
     AuditModule,
+    AccountsWalletModule,
   ],
   providers: [
     { provide: FeeConfigStore, useClass: DbFeeConfigStore },
     { provide: FeePolicy, useClass: FeePolicyService },
     { provide: LimitsConfig, useClass: DbLimitsConfig },
-    { provide: AccountSecurityPort, useClass: NoopAccountSecurityAdapter },
+    { provide: AccountSecurityPort, useExisting: DbAccountSecurityAdapter },
     { provide: PaymentStatsPort, useClass: NoopPaymentStatsAdapter },
     PaymentValidationService,
   ],
@@ -45,6 +49,12 @@ import { AdminFeesController } from './api/admin-fees.controller';
     AdminReportsController,
     AdminFeesController,
   ],
-  exports: [FeePolicy, PaymentValidationService, FeeConfigStore, LimitsConfig],
+  exports: [
+    FeePolicy,
+    PaymentValidationService,
+    FeeConfigStore,
+    LimitsConfig,
+    AccountSecurityPort,
+  ],
 })
 export class FeesCommissionsModule {}

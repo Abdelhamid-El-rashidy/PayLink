@@ -4,20 +4,72 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../../common/domain/errors';
+import { Clock } from '../../../common/domain/clock';
 import { Tx, UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { LimitsConfig } from '../../../config/limits.config';
+import { AuditLogService } from '../../audit';
+import type { AccountSecurityState } from '../../fees-commissions';
+import { Account } from '../domain/account';
 import { AccountType, VerificationLevel } from '../domain/enums';
+import { OtpChallenge } from '../domain/otp';
 import {
   AccountEntity,
   WalletEntity,
 } from '../infrastructure/account-wallet.entity';
 import { AccountsRepository, CreateAccountInput } from './accounts.repository';
+import { OtpDeliveryInput, OtpDeliveryPort } from './otp-delivery.port';
 import { OtpService } from './otp.service';
 
 export interface CreatedAccountResult {
   account: AccountEntity;
   wallet: WalletEntity;
 }
+
+export interface AccountActor {
+  actorId: string;
+  actorRole: string;
+}
+
+type OtpRequestResult =
+  | {
+      status: 'already_verified';
+      message: string;
+      verificationLevel: VerificationLevel;
+    }
+  | {
+      status: 'otp_sent';
+      message: string;
+      expiresAt: string;
+      devOtpCode?: string;
+    };
+
+type OtpConfirmResult =
+  | { kind: 'not_found' }
+  | {
+      kind: 'already_verified';
+      verificationLevel: VerificationLevel;
+      dailyLimit: string;
+    }
+  | { kind: 'invalid' }
+  | {
+      kind: 'verified';
+      verificationLevel: VerificationLevel;
+      dailyLimit: string;
+    };
+
+type ConfirmOtpResponse =
+  | {
+      status: 'already_verified';
+      message: string;
+      verificationLevel: VerificationLevel;
+      dailyLimit: string;
+    }
+  | {
+      status: 'verified';
+      message: string;
+      verificationLevel: VerificationLevel;
+      dailyLimit: string;
+    };
 
 @Injectable()
 export class AccountsService {
@@ -26,6 +78,9 @@ export class AccountsService {
     private readonly uow: UnitOfWork,
     private readonly otp: OtpService,
     private readonly limits: LimitsConfig,
+    private readonly clock: Clock,
+    private readonly audit: AuditLogService,
+    private readonly delivery: OtpDeliveryPort,
   ) {}
 
   async createCustomerAccount(
@@ -49,8 +104,9 @@ export class AccountsService {
 
   async getAccountProfile(accountId: string) {
     return this.uow.run(async (tx) => {
-      const account = await this.repo.findById(accountId, tx);
-      if (!account) throw new NotFoundError('Account not found');
+      const entity = await this.repo.findById(accountId, tx);
+      if (!entity) throw new NotFoundError('Account not found');
+      const account = Account.from(entity);
       const dailyLimit = await this.limits.dailyLimit(
         account.verificationLevel,
       );
@@ -58,86 +114,221 @@ export class AccountsService {
         accountId: account.id,
         type: account.type,
         verificationLevel: account.verificationLevel,
-        blocked: account.blocked,
-        fullName: account.fullName,
-        phone: account.phone,
-        email: account.email,
+        blocked: account.isBlocked(this.clock.now()),
+        fullName: entity.fullName,
+        phone: entity.phone,
+        email: entity.email,
         dailyLimit: dailyLimit.toString(),
         currency: 'EGP',
       };
     });
   }
 
-  async requestVerificationOtp(accountId: string) {
-    return this.uow.run(async (tx) => {
-      const account = await this.repo.findById(accountId, tx);
-      if (!account) throw new NotFoundError('Account not found');
+  async requestVerificationOtp(
+    accountId: string,
+    actor?: AccountActor,
+  ): Promise<OtpRequestResult> {
+    const outcome = await this.uow.run(async (tx) => {
+      const entity = await this.repo.findById(accountId, tx);
+      if (!entity) throw new NotFoundError('Account not found');
+      const account = Account.from(entity);
       if (account.verificationLevel === VerificationLevel.VERIFIED) {
         return {
-          status: 'already_verified' as const,
-          message: 'Account is already verified',
-          verificationLevel: account.verificationLevel,
+          response: {
+            status: 'already_verified' as const,
+            message: 'Account is already verified',
+            verificationLevel: account.verificationLevel,
+          },
+          delivery: null,
         };
       }
+
       const issued = await this.otp.issue(account.id, tx);
+      await this.audit.record(
+        {
+          ...this.actorFor(account.id, actor),
+          action: 'OTP_REQUESTED',
+          entityType: 'account',
+          entityId: account.id,
+          referenceId: issued.otpId,
+        },
+        tx,
+      );
+
       return {
-        status: 'otp_sent' as const,
-        message: 'Verification OTP sent',
-        expiresAt: issued.expiresAt.toISOString(),
-        ...(process.env.NODE_ENV !== 'production'
-          ? { devOtpCode: issued.code }
-          : {}),
+        response: {
+          status: 'otp_sent' as const,
+          message: 'Verification OTP sent',
+          expiresAt: issued.expiresAt.toISOString(),
+          ...(process.env.NODE_ENV !== 'production'
+            ? { devOtpCode: issued.code }
+            : {}),
+        },
+        delivery: {
+          accountId: account.id,
+          phone: entity.phone,
+          code: issued.code,
+          expiresAt: issued.expiresAt,
+        } satisfies OtpDeliveryInput,
       };
     });
+
+    if (outcome.delivery) {
+      await this.delivery.deliver(outcome.delivery);
+    }
+    return outcome.response;
   }
 
-  async confirmVerificationOtp(accountId: string, code: string) {
-    return this.uow.run(async (tx) => {
-      const account = await this.repo.findById(accountId, tx);
-      if (!account) throw new NotFoundError('Account not found');
-      if (account.verificationLevel === VerificationLevel.VERIFIED) {
+  async confirmVerificationOtp(
+    accountId: string,
+    code: string,
+    actor?: AccountActor,
+  ): Promise<ConfirmOtpResponse> {
+    const outcome = await this.uow.run(
+      async (tx): Promise<OtpConfirmResult> => {
+        const entity = await this.repo.findById(accountId, tx);
+        if (!entity) return { kind: 'not_found' };
+        const account = Account.from(entity);
+        if (account.verificationLevel === VerificationLevel.VERIFIED) {
+          const dailyLimit = await this.limits.dailyLimit(
+            account.verificationLevel,
+          );
+          return {
+            kind: 'already_verified',
+            verificationLevel: account.verificationLevel,
+            dailyLimit: dailyLimit.toString(),
+          };
+        }
+
+        const active = await this.otp.findActiveForAccount(account.id, tx);
+        const challenge = active
+          ? OtpChallenge.from({
+              codeHash: active.codeHash,
+              expiresAt: active.expiresAt,
+              consumedAt: active.consumedAt,
+              attempts: active.attempts,
+            })
+          : null;
+        if (!active || !challenge || !challenge.canConfirm(this.clock.now())) {
+          return { kind: 'invalid' };
+        }
+
+        if (!this.otp.verifyCode(code, active)) {
+          await this.otp.incrementAttempts(active.id, tx);
+          await this.audit.record(
+            {
+              ...this.actorFor(account.id, actor),
+              action: 'OTP_CONFIRM_FAILED',
+              entityType: 'account',
+              entityId: account.id,
+              reason: 'INVALID_CODE',
+              referenceId: active.id,
+            },
+            tx,
+          );
+          return { kind: 'invalid' };
+        }
+
+        await this.otp.markConsumed(active.id, tx);
+        await this.repo.markVerified(account.id, tx);
+        const verified = account.upgradeToVerified();
         const dailyLimit = await this.limits.dailyLimit(
-          account.verificationLevel,
+          verified.verificationLevel,
         );
+        await this.audit.record(
+          {
+            ...this.actorFor(account.id, actor),
+            action: 'ACCOUNT_VERIFIED',
+            entityType: 'account',
+            entityId: account.id,
+            oldValue: { verificationLevel: account.verificationLevel },
+            newValue: { verificationLevel: verified.verificationLevel },
+            referenceId: active.id,
+          },
+          tx,
+        );
+        return {
+          kind: 'verified',
+          verificationLevel: verified.verificationLevel,
+          dailyLimit: dailyLimit.toString(),
+        };
+      },
+    );
+
+    switch (outcome.kind) {
+      case 'not_found':
+        throw new NotFoundError('Account not found');
+      case 'invalid':
+        throw new BadRequestError(
+          'OTP is invalid or expired. Request a new OTP.',
+          'OTP_INVALID_OR_EXPIRED',
+        );
+      case 'already_verified':
         return {
           status: 'already_verified' as const,
           message: 'Account is already verified',
-          verificationLevel: account.verificationLevel,
-          dailyLimit: dailyLimit.toString(),
+          verificationLevel: outcome.verificationLevel,
+          dailyLimit: outcome.dailyLimit,
         };
-      }
+      case 'verified':
+        return {
+          status: 'verified' as const,
+          message: 'Account verified successfully',
+          verificationLevel: outcome.verificationLevel,
+          dailyLimit: outcome.dailyLimit,
+        };
+    }
+  }
 
-      const active = await this.otp.findActiveForAccount(account.id, tx);
-      if (
-        !active ||
-        this.otp.isExpired(active) ||
-        this.otp.isExhausted(active)
-      ) {
-        throw new BadRequestError(
-          'OTP is invalid or expired. Request a new OTP.',
-          'OTP_INVALID_OR_EXPIRED',
-        );
-      }
-
-      if (!this.otp.verifyCode(code, active)) {
-        await this.otp.incrementAttempts(active.id, active.attempts, tx);
-        throw new BadRequestError(
-          'OTP is invalid or expired. Request a new OTP.',
-          'OTP_INVALID_OR_EXPIRED',
-        );
-      }
-
-      await this.otp.markConsumed(active.id, tx);
-      await this.repo.markVerified(account.id, tx);
-      const dailyLimit = await this.limits.dailyLimit(
-        VerificationLevel.VERIFIED,
-      );
+  async getSecurityState(
+    accountId: string,
+    tx?: Tx,
+  ): Promise<AccountSecurityState> {
+    const read = async (manager: Tx): Promise<AccountSecurityState> => {
+      const entity = await this.repo.findById(accountId, manager);
+      if (!entity) throw new NotFoundError('Account not found');
+      const account = Account.from(entity);
+      const now = this.clock.now();
+      const blocked = account.isBlocked(now);
+      const until = account.blockedUntil;
       return {
-        status: 'verified' as const,
-        message: 'Account verified successfully',
-        verificationLevel: VerificationLevel.VERIFIED,
-        dailyLimit: dailyLimit.toString(),
+        status: blocked ? 'BLOCKED' : 'ACTIVE',
+        blockedUntil:
+          blocked && until && until.getTime() > now.getTime() ? until : null,
+        verificationLevel: this.levelValue(account.verificationLevel),
       };
-    });
+    };
+    return tx ? read(tx) : this.uow.run(read);
+  }
+
+  async blockUntil(
+    accountId: string,
+    until: Date,
+    reason: string,
+    tx: Tx,
+  ): Promise<void> {
+    const entity = await this.repo.findById(accountId, tx);
+    if (!entity) throw new NotFoundError('Account not found');
+    await this.repo.updateSecurityState(accountId, { blockedUntil: until }, tx);
+    await this.audit.record(
+      {
+        actorId: 'system',
+        actorRole: 'SYSTEM',
+        action: 'ACCOUNT_BLOCKED',
+        entityType: 'account',
+        entityId: accountId,
+        reason,
+        newValue: { blockedUntil: until.toISOString() },
+      },
+      tx,
+    );
+  }
+
+  private actorFor(accountId: string, actor?: AccountActor): AccountActor {
+    return actor ?? { actorId: accountId, actorRole: 'CUSTOMER' };
+  }
+
+  private levelValue(level: VerificationLevel): 'BASIC' | 'VERIFIED' {
+    return level === VerificationLevel.VERIFIED ? 'VERIFIED' : 'BASIC';
   }
 }
