@@ -373,7 +373,9 @@ export class AccountsService {
     input: SupportUnblockInput,
   ): Promise<AccountSupportStatusView> {
     const reason =
-      input.reason === undefined ? undefined : requireSupportReason(input.reason);
+      input.reason === undefined
+        ? undefined
+        : requireSupportReason(input.reason);
     const referenceId = this.supportReference(input.referenceId);
 
     return this.uow.run(async (tx) => {
@@ -428,7 +430,10 @@ export class AccountsService {
     );
   }
 
-  private async requireLockedAccount(accountId: string, tx: Tx): Promise<Account> {
+  private async requireLockedAccount(
+    accountId: string,
+    tx: Tx,
+  ): Promise<Account> {
     const entity = await this.repo.findByIdForUpdate(accountId, tx);
     if (!entity) throw new NotFoundError('Account not found');
     return Account.from(entity);

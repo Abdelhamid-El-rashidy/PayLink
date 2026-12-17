@@ -17,7 +17,9 @@ const input: AuditRecordInput = {
 describe('AuditLogServiceImpl', () => {
   it('delegates the record to the repository with the required transaction', async () => {
     const repo = { insert: jest.fn() };
-    const service = new AuditLogServiceImpl(repo as unknown as AuditLogRepository);
+    const service = new AuditLogServiceImpl(
+      repo as unknown as AuditLogRepository,
+    );
 
     await expect(service.record(input, tx)).resolves.toBeUndefined();
 

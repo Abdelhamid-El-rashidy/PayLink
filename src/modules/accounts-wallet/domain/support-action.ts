@@ -3,8 +3,7 @@ import { BadRequestError } from '../../../common/domain/errors';
 export const SUPPORT_BLOCK_ACTION = 'ACCOUNT_SUPPORT_BLOCKED' as const;
 export const SUPPORT_UNBLOCK_ACTION = 'ACCOUNT_SUPPORT_UNBLOCKED' as const;
 export type SupportAccountAction =
-  | typeof SUPPORT_BLOCK_ACTION
-  | typeof SUPPORT_UNBLOCK_ACTION;
+  typeof SUPPORT_BLOCK_ACTION | typeof SUPPORT_UNBLOCK_ACTION;
 
 export const SUPPORT_REASON_MAX_LENGTH = 500;
 export const SUPPORT_REFERENCE_MAX_LENGTH = 200;

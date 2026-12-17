@@ -37,7 +37,11 @@ import { TypeOrmTopUpRepository } from './infrastructure/typeorm-top-up.reposito
     ]),
     AuditModule,
   ],
-  controllers: [AccountsController, SupportAccountsController, WalletController],
+  controllers: [
+    AccountsController,
+    SupportAccountsController,
+    WalletController,
+  ],
   providers: [
     AccountsRepository,
     AccountsService,

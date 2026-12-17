@@ -223,9 +223,7 @@ describe('AccountsService (T2 part 2)', () => {
 
     it('keeps an existing temporary block when support blocks manually', async () => {
       const until = new Date(now.getTime() + 10 * 60 * 1000);
-      const { service, repo, audit } = setup(
-        account({ blockedUntil: until }),
-      );
+      const { service, repo, audit } = setup(account({ blockedUntil: until }));
 
       await service.blockAccountForSupport('acc-1', {
         actor: support,
