@@ -1,6 +1,10 @@
 import { Money } from '../../../common/domain/money';
 import { LedgerEntryType } from './enums';
-import { LedgerEntryInput, balancesFromEntries } from './ledger';
+import {
+  LedgerEntryInput,
+  balancesFromEntries,
+  statusForEntry,
+} from './ledger';
 
 const entry = (
   type: LedgerEntryType,
@@ -81,5 +85,17 @@ describe('ledger balances', () => {
       '100.00',
       '40.00',
     ]);
+  });
+
+  it('derives the history status from the entry type', () => {
+    expect(statusForEntry(LedgerEntryType.TOP_UP)).toBe('COMPLETED');
+    expect(statusForEntry(LedgerEntryType.HOLD_PLACED)).toBe('HELD');
+    expect(statusForEntry(LedgerEntryType.HOLD_CAPTURED)).toBe('CAPTURED');
+    expect(statusForEntry(LedgerEntryType.HOLD_RELEASED)).toBe('RELEASED');
+    expect(statusForEntry(LedgerEntryType.FEE_CREDIT)).toBe('COMPLETED');
+    expect(statusForEntry(LedgerEntryType.COMMISSION_CREDIT)).toBe(
+      'COMPLETED',
+    );
+    expect(statusForEntry(LedgerEntryType.REFUND)).toBe('COMPLETED');
   });
 });

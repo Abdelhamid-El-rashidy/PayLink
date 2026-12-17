@@ -1,10 +1,12 @@
 import { Money } from '../../../common/domain/money';
 import {
+  TOP_UP_KEY_TTL_MS,
   TOP_UP_MAX,
   TOP_UP_MIN,
   assertTopUpAmount,
   cardApproved,
   isValidIdempotencyKey,
+  topUpFingerprint,
 } from './top-up';
 
 describe('top-up policy', () => {
@@ -61,5 +63,20 @@ describe('top-up policy', () => {
     expect(isValidIdempotencyKey('topup-123')).toBe(true);
     expect(isValidIdempotencyKey('   ')).toBe(false);
     expect(isValidIdempotencyKey('')).toBe(false);
+  });
+
+  it('keeps an idempotency key valid for 24 hours', () => {
+    expect(TOP_UP_KEY_TTL_MS).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it('fingerprints amount and channel for conflict detection', () => {
+    const request = { amount: Money.of('500.00'), channel: 'CARD' as const };
+    expect(topUpFingerprint(request)).toBe('CARD:500.00');
+    expect(
+      topUpFingerprint({ ...request, amount: Money.of('501.00') }),
+    ).not.toBe(topUpFingerprint(request));
+    expect(
+      topUpFingerprint({ ...request, channel: 'AGENT_CASH' }),
+    ).not.toBe(topUpFingerprint(request));
   });
 });
