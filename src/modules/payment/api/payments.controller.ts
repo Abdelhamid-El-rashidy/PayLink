@@ -12,6 +12,11 @@ import { UnauthenticatedError } from '../../../common/domain/errors';
 import { AuthenticatedUser } from '../../auth/domain/auth.types';
 import { Role } from '../../auth/domain/role.enum';
 import { PayBillService } from '../application/pay-bill.service';
+import { PaymentProcessor } from '../application/payment-processor.service';
+import {
+  PaymentRecord,
+  PaymentRepository,
+} from '../application/ports/payment.repository';
 import { PaymentState } from '../domain/payment-state';
 import { PayBillDto, PaymentResponseDto } from './payment.dto';
 
@@ -19,7 +24,11 @@ import { PayBillDto, PaymentResponseDto } from './payment.dto';
 @ApiBearerAuth()
 @Controller('payments')
 export class PaymentsController {
-  constructor(private readonly payBill: PayBillService) {}
+  constructor(
+    private readonly payBill: PayBillService,
+    private readonly processor: PaymentProcessor,
+    private readonly repository: PaymentRepository,
+  ) {}
 
   @Post()
   @Roles(Role.CUSTOMER, Role.AGENT)
@@ -54,11 +63,31 @@ export class PaymentsController {
       idempotencyKey: dto.idempotencyKey,
     });
 
+    if (result.state === PaymentState.FUNDS_HELD) {
+      await this.processor.process(result.paymentId);
+      const updated = await this.repository.findById(result.paymentId);
+      if (updated) {
+        return this.toResponseDto(updated);
+      }
+    }
+
     if (result.state === PaymentState.REJECTED) {
       res.status(HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     return result;
+  }
+
+  private toResponseDto(record: PaymentRecord): PaymentResponseDto {
+    return {
+      paymentId: record.id,
+      paymentRef: record.paymentRef,
+      state: record.state,
+      billAmount: record.billAmount.toString(),
+      serviceFee: record.serviceFee.toString(),
+      totalAmount: record.totalAmount.toString(),
+      failureReason: record.failureReason,
+    };
   }
 
   private requireAccountId(user: AuthenticatedUser): string {

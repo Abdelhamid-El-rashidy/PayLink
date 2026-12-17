@@ -11,6 +11,7 @@ import { PaymentStatsPort } from '../fees-commissions';
 import { FeesCommissionsModule } from '../fees-commissions/fees-commissions.module';
 import { IdempotencyService } from './application/idempotency.service';
 import { PayBillService } from './application/pay-bill.service';
+import { PaymentProcessor } from './application/payment-processor.service';
 import { BillerCatalogPort } from './application/ports/biller-catalog.port';
 import { BillerGatewayPort } from './application/ports/biller-gateway.port';
 import { PaymentRepository } from './application/ports/payment.repository';
@@ -32,6 +33,7 @@ import { TypeOrmPaymentStatsAdapter } from './infrastructure/typeorm-payment-sta
   providers: [
     IdempotencyService,
     PayBillService,
+    PaymentProcessor,
     { provide: PaymentRepository, useClass: TypeOrmPaymentRepository },
     { provide: PaymentStatsPort, useClass: TypeOrmPaymentStatsAdapter },
     { provide: WalletPort, useClass: NotImplementedWalletAdapter },
@@ -63,6 +65,11 @@ import { TypeOrmPaymentStatsAdapter } from './infrastructure/typeorm-payment-sta
     },
   ],
   controllers: [PaymentsController],
-  exports: [PayBillService, PaymentRepository, PaymentStatsPort],
+  exports: [
+    PayBillService,
+    PaymentProcessor,
+    PaymentRepository,
+    PaymentStatsPort,
+  ],
 })
 export class PaymentModule {}
