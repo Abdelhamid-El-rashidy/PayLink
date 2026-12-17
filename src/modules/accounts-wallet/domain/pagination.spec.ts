@@ -50,7 +50,7 @@ describe('history pagination', () => {
   });
 
   it('reports the last page accurately', () => {
-    expect(paginate(['e'], 5, { page: 3, pageSize: 2 })).toEqual({
+    expect(paginate(['a', 'b', 'c', 'd', 'e'], 5, { page: 3, pageSize: 2 })).toEqual({
       items: ['e'],
       page: 3,
       pageSize: 2,
