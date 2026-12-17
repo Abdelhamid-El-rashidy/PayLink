@@ -4,7 +4,7 @@ import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { Roles } from '../../../common/api/roles.decorator';
 import { AuthenticatedUser } from '../../auth/domain/auth.types';
 import { Role } from '../../auth/domain/role.enum';
-import { AccountsService } from '../application/accounts.service';
+import { AccountActor, AccountsService } from '../application/accounts.service';
 import { ConfirmOtpDto } from './accounts.dto';
 
 @ApiTags('accounts')
@@ -27,7 +27,10 @@ export class AccountsController {
     summary: 'Request an OTP to verify the current customer account',
   })
   requestOtp(@CurrentUser() user: AuthenticatedUser) {
-    return this.accounts.requestVerificationOtp(this.requireAccountId(user));
+    return this.accounts.requestVerificationOtp(
+      this.requireAccountId(user),
+      this.actorFor(user),
+    );
   }
 
   @Post('me/verification/confirm')
@@ -39,7 +42,12 @@ export class AccountsController {
     return this.accounts.confirmVerificationOtp(
       this.requireAccountId(user),
       dto.code,
+      this.actorFor(user),
     );
+  }
+
+  private actorFor(user: AuthenticatedUser): AccountActor {
+    return { actorId: user.credentialId, actorRole: user.role };
   }
 
   private requireAccountId(user: AuthenticatedUser): string {

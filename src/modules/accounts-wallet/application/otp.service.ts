@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { createHash, randomInt } from 'crypto';
-import { Tx } from '../../../common/infrastructure/unit-of-work';
+import { ConfigService } from '@nestjs/config';
+import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import { Clock } from '../../../common/domain/clock';
+import { Tx } from '../../../common/infrastructure/unit-of-work';
+import { OTP_CODE_LENGTH, otpExpiryTimestamp } from '../domain/otp';
 import { OtpVerificationEntity } from '../infrastructure/otp-verification.entity';
 
 export interface IssuedOtp {
@@ -12,11 +14,10 @@ export interface IssuedOtp {
 
 @Injectable()
 export class OtpService {
-  static readonly TTL_MS = 5 * 60 * 1000;
-  static readonly MAX_ATTEMPTS = 5;
-  static readonly CODE_LENGTH = 6;
-
-  constructor(private readonly clock: Clock) {}
+  constructor(
+    private readonly clock: Clock,
+    private readonly config: ConfigService,
+  ) {}
 
   async issue(accountId: string, tx: Tx): Promise<IssuedOtp> {
     const now = this.clock.now();
@@ -30,7 +31,7 @@ export class OtpService {
       .execute();
 
     const code = this.generateCode();
-    const expiresAt = new Date(now.getTime() + OtpService.TTL_MS);
+    const expiresAt = new Date(otpExpiryTimestamp(now));
     const repo = tx.getRepository(OtpVerificationEntity);
     const entity = repo.create({
       accountId,
@@ -64,30 +65,31 @@ export class OtpService {
       .update({ id }, { consumedAt: this.clock.now() });
   }
 
-  async incrementAttempts(id: string, attempts: number, tx: Tx): Promise<void> {
+  async incrementAttempts(id: string, tx: Tx): Promise<void> {
     await tx
       .getRepository(OtpVerificationEntity)
-      .update({ id }, { attempts: attempts + 1 });
+      .increment({ id }, 'attempts', 1);
   }
 
   verifyCode(code: string, entity: OtpVerificationEntity): boolean {
-    return entity.codeHash === this.hashCode(code);
-  }
-
-  isExpired(entity: OtpVerificationEntity): boolean {
-    return entity.expiresAt.getTime() <= this.clock.now().getTime();
-  }
-
-  isExhausted(entity: OtpVerificationEntity): boolean {
-    return entity.attempts >= OtpService.MAX_ATTEMPTS;
+    const expected = Buffer.from(entity.codeHash, 'hex');
+    const actual = Buffer.from(this.hashCode(code), 'hex');
+    return (
+      expected.length === actual.length &&
+      expected.length > 0 &&
+      timingSafeEqual(expected, actual)
+    );
   }
 
   hashCode(code: string): string {
-    return createHash('sha256').update(code).digest('hex');
+    const secret = this.config.getOrThrow<string>('JWT_SECRET');
+    return createHmac('sha256', `paylink-otp-v1:${secret}`)
+      .update(code)
+      .digest('hex');
   }
 
   private generateCode(): string {
-    const max = 10 ** OtpService.CODE_LENGTH;
-    return String(randomInt(0, max)).padStart(OtpService.CODE_LENGTH, '0');
+    const max = 10 ** OTP_CODE_LENGTH;
+    return String(randomInt(0, max)).padStart(OTP_CODE_LENGTH, '0');
   }
 }
