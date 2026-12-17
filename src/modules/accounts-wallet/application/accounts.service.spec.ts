@@ -43,6 +43,7 @@ const activeOtp = (attempts = 0) =>
 function setup(current: AccountEntity) {
   const repo = {
     findById: jest.fn().mockResolvedValue(current),
+    findByIdForUpdate: jest.fn().mockResolvedValue(current),
     markVerified: jest.fn(),
     updateSecurityState: jest.fn(),
   };
@@ -173,5 +174,188 @@ describe('AccountsService (T2 part 2)', () => {
     expect(result).toMatchObject({ status: 'already_verified' });
     expect(otp.issue).not.toHaveBeenCalled();
     expect(delivery.deliver).not.toHaveBeenCalled();
+  });
+
+  describe('support account block/unblock', () => {
+    const support = {
+      actorId: 'credential-support',
+      actorRole: 'SUPPORT',
+    };
+
+    it('blocks the account and audits the support actor, reason and state change', async () => {
+      const { service, repo, audit, uow } = setup(account());
+
+      const result = await service.blockAccountForSupport('acc-1', {
+        actor: support,
+        reason: '  suspected fraud  ',
+      });
+
+      expect(uow.run).toHaveBeenCalledTimes(1);
+      expect(repo.findByIdForUpdate).toHaveBeenCalledWith('acc-1', tx);
+      expect(repo.updateSecurityState).toHaveBeenCalledWith(
+        'acc-1',
+        { blocked: true },
+        tx,
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        {
+          actorId: 'credential-support',
+          actorRole: 'SUPPORT',
+          action: 'ACCOUNT_SUPPORT_BLOCKED',
+          entityType: 'account',
+          entityId: 'acc-1',
+          oldValue: { blocked: false, blockedUntil: null },
+          newValue: { blocked: true, blockedUntil: null },
+          reason: 'suspected fraud',
+          referenceId: expect.any(String),
+        },
+        tx,
+      );
+      expect(result).toMatchObject({
+        accountId: 'acc-1',
+        blocked: true,
+        blockedUntil: null,
+        action: 'ACCOUNT_SUPPORT_BLOCKED',
+        reason: 'suspected fraud',
+        referenceId: expect.any(String),
+      });
+    });
+
+    it('keeps an existing temporary block when support blocks manually', async () => {
+      const until = new Date(now.getTime() + 10 * 60 * 1000);
+      const { service, repo, audit } = setup(account({ blockedUntil: until }));
+
+      await service.blockAccountForSupport('acc-1', {
+        actor: support,
+        reason: 'fraud review',
+        referenceId: ' TICKET-42 ',
+      });
+
+      expect(repo.updateSecurityState).toHaveBeenCalledWith(
+        'acc-1',
+        { blocked: true },
+        tx,
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          oldValue: { blocked: false, blockedUntil: until.toISOString() },
+          newValue: { blocked: true, blockedUntil: until.toISOString() },
+          reason: 'fraud review',
+          referenceId: 'TICKET-42',
+        }),
+        tx,
+      );
+    });
+
+    it('unblocks by clearing both the manual flag and any temporary block', async () => {
+      const until = new Date(now.getTime() + 10 * 60 * 1000);
+      const { service, repo, audit } = setup(
+        account({ blocked: true, blockedUntil: until }),
+      );
+
+      const result = await service.unblockAccountForSupport('acc-1', {
+        actor: support,
+        reason: 'case resolved',
+        referenceId: 'TICKET-42',
+      });
+
+      expect(repo.updateSecurityState).toHaveBeenCalledWith(
+        'acc-1',
+        { blocked: false, blockedUntil: null },
+        tx,
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'ACCOUNT_SUPPORT_UNBLOCKED',
+          oldValue: { blocked: true, blockedUntil: until.toISOString() },
+          newValue: { blocked: false, blockedUntil: null },
+          reason: 'case resolved',
+          referenceId: 'TICKET-42',
+        }),
+        tx,
+      );
+      expect(result).toMatchObject({
+        accountId: 'acc-1',
+        blocked: false,
+        blockedUntil: null,
+      });
+    });
+
+    it('allows an unblock without a reason and records a generated reference', async () => {
+      const { service, audit } = setup(account({ blocked: true }));
+
+      const result = await service.unblockAccountForSupport('acc-1', {
+        actor: support,
+      });
+
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'ACCOUNT_SUPPORT_UNBLOCKED',
+          reason: undefined,
+          referenceId: expect.any(String),
+        }),
+        tx,
+      );
+      expect(result.reason).toBeUndefined();
+    });
+
+    it('audits repeated actions even when the state does not change', async () => {
+      const { service, repo, audit } = setup(account({ blocked: true }));
+
+      await service.blockAccountForSupport('acc-1', {
+        actor: support,
+        reason: 'repeat block',
+      });
+
+      expect(repo.updateSecurityState).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'ACCOUNT_SUPPORT_BLOCKED',
+          reason: 'repeat block',
+        }),
+        tx,
+      );
+    });
+
+    it('rejects a blank block reason before opening a transaction', async () => {
+      const { service, uow, repo, audit } = setup(account());
+
+      await expect(
+        service.blockAccountForSupport('acc-1', {
+          actor: support,
+          reason: '   ',
+        }),
+      ).rejects.toMatchObject({ code: 'INVALID_SUPPORT_REASON' });
+      expect(uow.run).not.toHaveBeenCalled();
+      expect(repo.updateSecurityState).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid supplied audit reference', async () => {
+      const { service, uow } = setup(account());
+
+      await expect(
+        service.blockAccountForSupport('acc-1', {
+          actor: support,
+          reason: 'fraud',
+          referenceId: '   ',
+        }),
+      ).rejects.toMatchObject({ code: 'INVALID_SUPPORT_REFERENCE' });
+      expect(uow.run).not.toHaveBeenCalled();
+    });
+
+    it('does not modify or audit an account that does not exist', async () => {
+      const { service, repo, audit } = setup(account());
+      repo.findByIdForUpdate.mockResolvedValue(null);
+
+      await expect(
+        service.blockAccountForSupport('missing', {
+          actor: support,
+          reason: 'fraud',
+        }),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      expect(repo.updateSecurityState).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
   });
 });

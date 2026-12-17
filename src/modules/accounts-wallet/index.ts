@@ -1,6 +1,12 @@
 export { AccountsWalletModule } from './accounts-wallet.module';
 export { AccountsRepository } from './application/accounts.repository';
-export { AccountsService, AccountActor } from './application/accounts.service';
+export {
+  AccountsService,
+  AccountActor,
+  AccountSupportStatusView,
+  SupportBlockInput,
+  SupportUnblockInput,
+} from './application/accounts.service';
 export {
   CardAuthorization,
   CardTopUpPort,
@@ -40,6 +46,15 @@ export {
   statusForEntry,
 } from './domain/ledger';
 export { OtpChallenge } from './domain/otp';
+export {
+  normalizeSupportReference,
+  requireSupportReason,
+  SUPPORT_BLOCK_ACTION,
+  SUPPORT_REASON_MAX_LENGTH,
+  SUPPORT_REFERENCE_MAX_LENGTH,
+  SUPPORT_UNBLOCK_ACTION,
+  SupportAccountAction,
+} from './domain/support-action';
 export {
   Page,
   PageRequest,
