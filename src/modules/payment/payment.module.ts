@@ -15,6 +15,7 @@ import { BillerCatalogPort } from './application/ports/biller-catalog.port';
 import { BillerGatewayPort } from './application/ports/biller-gateway.port';
 import { PaymentRepository } from './application/ports/payment.repository';
 import { WalletPort } from './application/ports/wallet.port';
+import { PaymentsController } from './api/payments.controller';
 import { IdempotencyRecordEntity } from './infrastructure/idempotency-record.entity';
 import { PaymentEntity } from './infrastructure/payment.entity';
 import { TypeOrmPaymentRepository } from './infrastructure/payment.repository.impl';
@@ -61,6 +62,7 @@ import { TypeOrmPaymentStatsAdapter } from './infrastructure/typeorm-payment-sta
       inject: [BillerCatalogQuery],
     },
   ],
+  controllers: [PaymentsController],
   exports: [PayBillService, PaymentRepository, PaymentStatsPort],
 })
 export class PaymentModule {}

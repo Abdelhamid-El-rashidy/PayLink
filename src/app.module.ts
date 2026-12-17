@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth';
 import { AuditModule } from './modules/audit/audit.module';
 import { BillerCatalogModule } from './modules/biller-catalog/biller-catalog.module';
 import { FeesCommissionsModule } from './modules/fees-commissions/fees-commissions.module';
+import { PaymentModule } from './modules/payment/payment.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { FeesCommissionsModule } from './modules/fees-commissions/fees-commissio
     AuditModule,
     BillerCatalogModule,
     FeesCommissionsModule,
+    PaymentModule,
     // Feature modules are added here as they are built:
     // AccountsWalletModule, AuthModule ...
   ],
