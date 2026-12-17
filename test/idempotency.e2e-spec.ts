@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
@@ -19,6 +20,10 @@ import { IdempotencyRecordEntity } from '../src/modules/payment/infrastructure/i
 
 const BASE_NOW = new Date('2026-12-01T10:00:00Z');
 const TWENTY_FOUR_HOURS_MS = IDEMPOTENCY_TTL_HOURS * 60 * 60 * 1000;
+const PAYMENT_ID = '11111111-1111-4111-8111-111111111111';
+const SEED_ACCOUNT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const SEED_BILLER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const SEED_SERVICE_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 const delay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,6 +34,64 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
   let uow: UnitOfWork;
   let service: IdempotencyService;
   const fakeClock = new FakeClock(BASE_NOW);
+
+  async function seedPayment(paymentId: string): Promise<void> {
+    const suffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+    await dataSource.query(
+      `INSERT INTO "account" ("account_id", "account_type", "full_name", "phone")
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT DO NOTHING`,
+      [SEED_ACCOUNT_ID, 'CUSTOMER', 'Idempotency Test User', '+201000000099'],
+    );
+    await dataSource.query(
+      `INSERT INTO "biller" ("biller_id", "name", "protocol")
+       VALUES ($1, $2, $3)
+       ON CONFLICT DO NOTHING`,
+      [SEED_BILLER_ID, 'Idempotency Test Biller', 'REST_JSON'],
+    );
+    await dataSource.query(
+      `INSERT INTO "biller_service" ("service_id", "biller_id", "service_type", "name", "min_amount", "max_amount")
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT DO NOTHING`,
+      [
+        SEED_SERVICE_ID,
+        SEED_BILLER_ID,
+        'ELECTRICITY',
+        'Idempotency Test Service',
+        '5.00',
+        '10000.00',
+      ],
+    );
+    await dataSource.query(
+      `INSERT INTO "payment" (
+         "payment_id",
+         "payment_ref",
+         "idempotency_key",
+         "account_id",
+         "biller_id",
+         "service_id",
+         "subscriber_ref",
+         "state",
+         "bill_amount",
+         "service_fee",
+         "total_amount"
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [
+        paymentId,
+        `PL-${suffix}`,
+        `seed-${suffix}`,
+        SEED_ACCOUNT_ID,
+        SEED_BILLER_ID,
+        SEED_SERVICE_ID,
+        `SUB-${suffix}`,
+        'INITIATED',
+        '350.00',
+        '2.50',
+        '352.50',
+      ],
+    );
+  }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -51,7 +114,7 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
 
   beforeEach(async () => {
     fakeClock.set(BASE_NOW);
-    await dataSource.query('TRUNCATE TABLE "idempotency_record"');
+    await dataSource.query('TRUNCATE TABLE "idempotency_record", "payment"');
   });
 
   afterAll(async () => {
@@ -99,7 +162,7 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
   it('returns REPLAY with stored paymentId and snapshot after complete', async () => {
     const body = { billerId: 'elec', amount: '352.50' };
     const snapshot = {
-      paymentId: '11111111-1111-4111-8111-111111111111',
+      paymentId: PAYMENT_ID,
       status: 'COMPLETED',
       amount: '352.50',
     };
@@ -111,13 +174,9 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
       throw new Error('Expected PROCEED');
     }
 
+    await seedPayment(PAYMENT_ID);
     await uow.run((tx) =>
-      service.complete(
-        first.recordId,
-        '11111111-1111-4111-8111-111111111111',
-        snapshot,
-        tx,
-      ),
+      service.complete(first.recordId, PAYMENT_ID, snapshot, tx),
     );
 
     const replay = await uow.run((tx) =>
@@ -125,7 +184,7 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
     );
     expect(replay).toEqual({
       outcome: 'REPLAY',
-      paymentId: '11111111-1111-4111-8111-111111111111',
+      paymentId: PAYMENT_ID,
       responseSnapshot: snapshot,
     });
   });
@@ -161,11 +220,12 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
       throw new Error('Expected PROCEED');
     }
 
+    await seedPayment(PAYMENT_ID);
     await uow.run((tx) =>
       service.complete(
         first.recordId,
-        '11111111-1111-4111-8111-111111111111',
-        { paymentId: '11111111-1111-4111-8111-111111111111' },
+        PAYMENT_ID,
+        { paymentId: PAYMENT_ID },
         tx,
       ),
     );
