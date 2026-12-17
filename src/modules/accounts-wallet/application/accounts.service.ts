@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   BadRequestError,
@@ -7,11 +8,18 @@ import {
 import { Clock } from '../../../common/domain/clock';
 import { Tx, UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { LimitsConfig } from '../../../config/limits.config';
-import { AuditLogService } from '../../audit';
+import { AuditLogService, AuditRecordInput } from '../../audit';
 import type { AccountSecurityState } from '../../fees-commissions';
 import { Account } from '../domain/account';
 import { AccountType, VerificationLevel } from '../domain/enums';
 import { OtpChallenge } from '../domain/otp';
+import {
+  normalizeSupportReference,
+  requireSupportReason,
+  SupportAccountAction,
+  SUPPORT_BLOCK_ACTION,
+  SUPPORT_UNBLOCK_ACTION,
+} from '../domain/support-action';
 import {
   AccountEntity,
   WalletEntity,
@@ -28,6 +36,28 @@ export interface CreatedAccountResult {
 export interface AccountActor {
   actorId: string;
   actorRole: string;
+}
+
+interface SupportActionInput {
+  actor: AccountActor;
+  referenceId?: string;
+}
+
+export interface SupportBlockInput extends SupportActionInput {
+  reason: string;
+}
+
+export interface SupportUnblockInput extends SupportActionInput {
+  reason?: string;
+}
+
+export interface AccountSupportStatusView {
+  accountId: string;
+  blocked: boolean;
+  blockedUntil: string | null;
+  action: SupportAccountAction;
+  reason?: string;
+  referenceId: string;
 }
 
 type OtpRequestResult =
@@ -301,6 +331,80 @@ export class AccountsService {
     return tx ? read(tx) : this.uow.run(read);
   }
 
+  /**
+   * US-28: Support marks an account blocked. The manual flag is independent of any
+   * temporary velocity block; the lock makes concurrent actions see a consistent old state.
+   */
+  async blockAccountForSupport(
+    accountId: string,
+    input: SupportBlockInput,
+  ): Promise<AccountSupportStatusView> {
+    const reason = requireSupportReason(input.reason);
+    const referenceId = this.supportReference(input.referenceId);
+
+    return this.uow.run(async (tx) => {
+      const before = await this.requireLockedAccount(accountId, tx);
+      const after = before.block();
+      await this.repo.updateSecurityState(accountId, { blocked: true }, tx);
+      await this.audit.record(
+        this.supportAuditRecord(
+          SUPPORT_BLOCK_ACTION,
+          input.actor,
+          before,
+          after,
+          reason,
+          referenceId,
+        ),
+        tx,
+      );
+      return this.supportStatusView(
+        accountId,
+        after,
+        SUPPORT_BLOCK_ACTION,
+        reason,
+        referenceId,
+      );
+    });
+  }
+
+  /** US-28: Support restores the account; both manual and temporary blocks are cleared. */
+  async unblockAccountForSupport(
+    accountId: string,
+    input: SupportUnblockInput,
+  ): Promise<AccountSupportStatusView> {
+    const reason =
+      input.reason === undefined ? undefined : requireSupportReason(input.reason);
+    const referenceId = this.supportReference(input.referenceId);
+
+    return this.uow.run(async (tx) => {
+      const before = await this.requireLockedAccount(accountId, tx);
+      const after = before.unblock();
+      await this.repo.updateSecurityState(
+        accountId,
+        { blocked: false, blockedUntil: null },
+        tx,
+      );
+      await this.audit.record(
+        this.supportAuditRecord(
+          SUPPORT_UNBLOCK_ACTION,
+          input.actor,
+          before,
+          after,
+          reason,
+          referenceId,
+        ),
+        tx,
+      );
+      return this.supportStatusView(
+        accountId,
+        after,
+        SUPPORT_UNBLOCK_ACTION,
+        reason,
+        referenceId,
+      );
+    });
+  }
+
   async blockUntil(
     accountId: string,
     until: Date,
@@ -322,6 +426,66 @@ export class AccountsService {
       },
       tx,
     );
+  }
+
+  private async requireLockedAccount(accountId: string, tx: Tx): Promise<Account> {
+    const entity = await this.repo.findByIdForUpdate(accountId, tx);
+    if (!entity) throw new NotFoundError('Account not found');
+    return Account.from(entity);
+  }
+
+  private supportReference(referenceId?: string): string {
+    return normalizeSupportReference(referenceId) ?? randomUUID();
+  }
+
+  private supportAuditRecord(
+    action: SupportAccountAction,
+    actor: AccountActor,
+    before: Account,
+    after: Account,
+    reason: string | undefined,
+    referenceId: string,
+  ): AuditRecordInput {
+    return {
+      ...actor,
+      action,
+      entityType: 'account',
+      entityId: after.id,
+      oldValue: {
+        blocked: before.blocked,
+        blockedUntil: this.isoOrNull(before.blockedUntil),
+      },
+      newValue: {
+        blocked: after.blocked,
+        blockedUntil: this.isoOrNull(after.blockedUntil),
+      },
+      reason,
+      referenceId,
+    };
+  }
+
+  private supportStatusView(
+    accountId: string,
+    account: Account,
+    action: SupportAccountAction,
+    reason: string | undefined,
+    referenceId: string,
+  ): AccountSupportStatusView {
+    const now = this.clock.now();
+    const until = account.blockedUntil;
+    return {
+      accountId,
+      blocked: account.isBlocked(now),
+      blockedUntil:
+        until && until.getTime() > now.getTime() ? until.toISOString() : null,
+      action,
+      ...(reason === undefined ? {} : { reason }),
+      referenceId,
+    };
+  }
+
+  private isoOrNull(value: Date | null): string | null {
+    return value ? value.toISOString() : null;
   }
 
   private actorFor(accountId: string, actor?: AccountActor): AccountActor {

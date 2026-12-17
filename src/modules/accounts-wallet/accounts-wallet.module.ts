@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditModule } from '../audit/audit.module';
 import { AccountsController } from './api/accounts.controller';
+import { SupportAccountsController } from './api/support-accounts.controller';
 import { WalletController } from './api/wallet.controller';
 import { AccountsRepository } from './application/accounts.repository';
 import { AccountsService } from './application/accounts.service';
@@ -36,7 +37,7 @@ import { TypeOrmTopUpRepository } from './infrastructure/typeorm-top-up.reposito
     ]),
     AuditModule,
   ],
-  controllers: [AccountsController, WalletController],
+  controllers: [AccountsController, SupportAccountsController, WalletController],
   providers: [
     AccountsRepository,
     AccountsService,

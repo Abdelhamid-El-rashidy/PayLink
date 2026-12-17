@@ -25,6 +25,16 @@ export class AccountsRepository {
     return tx.getRepository(AccountEntity).findOne({ where: { id } });
   }
 
+  /** Serialises concurrent support block/unblock actions on the same account. */
+  async findByIdForUpdate(id: string, tx: Tx): Promise<AccountEntity | null> {
+    return tx
+      .getRepository(AccountEntity)
+      .createQueryBuilder('account')
+      .where('account.id = :id', { id })
+      .setLock('pessimistic_write')
+      .getOne();
+  }
+
   async createAccount(
     input: CreateAccountInput,
     tx: Tx,
