@@ -3,6 +3,8 @@
  * We use the IANA zone, not a fixed UTC+2: Egypt observes DST (UTC+3), so a "day" can be 23 or 25 hours.
  * All timestamps are stored and passed around as UTC instants (`Date`).
  */
+import { BadRequestError } from './errors';
+
 const TIME_ZONE = 'Africa/Cairo';
 
 const formatter = new Intl.DateTimeFormat('en-US', {
@@ -75,4 +77,29 @@ export function cairoDateKey(instant: Date): string {
   const p = localParts(instant);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+/** [start, end) of a requested Cairo calendar date, as UTC instants. */
+export function cairoDayBoundsForDate(dateKey: string): {
+  start: Date;
+  end: Date;
+} {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) {
+    throw new BadRequestError('date must be YYYY-MM-DD', 'INVALID_DATE');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const start = startOfCairoDay(year, month, day);
+  if (cairoDateKey(start) !== dateKey) {
+    throw new BadRequestError('invalid calendar date', 'INVALID_DATE');
+  }
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  const end = startOfCairoDay(
+    next.getUTCFullYear(),
+    next.getUTCMonth() + 1,
+    next.getUTCDate(),
+  );
+  return { start, end };
 }

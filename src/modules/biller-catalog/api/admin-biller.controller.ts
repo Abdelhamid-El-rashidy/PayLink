@@ -8,15 +8,24 @@ import {
 } from '@nestjs/common';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { Roles } from '../../../common/api/roles.decorator';
-import { Role } from '../../auth/domain/role.enum';
+import { AuthenticatedUser, Role } from '../../auth';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { RolesGuard } from '../../../common/api/roles.guard';
+import { UnauthenticatedError } from '../../../common/domain/errors';
 import { BillerCatalogService } from '../application/biller-catalog.service';
 import { BillerServiceCatalogService } from '../application/biller-service-catalog.service';
 import { CreateBillerDto } from './dto/create-biller.dto';
 import { UpdateBillerDto } from './dto/update-biller.dto';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
+
+function requireActor(user: AuthenticatedUser | undefined): {
+  id: string;
+  role: string;
+} {
+  if (!user) throw new UnauthenticatedError();
+  return { id: user.credentialId, role: user.role };
+}
 
 @Controller('admin/billers')
 @UseGuards(RolesGuard)
@@ -31,9 +40,9 @@ export class AdminBillerController {
   @Post()
   async createBiller(
     @Body() dto: CreateBillerDto,
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireActor(user);
     return this.uow.run((tx) => this.billers.createBiller(dto, actor, tx));
   }
 
@@ -41,9 +50,9 @@ export class AdminBillerController {
   async updateBiller(
     @Param('billerId') billerId: string,
     @Body() dto: UpdateBillerDto,
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireActor(user);
     return this.uow.run((tx) =>
       this.billers.updateBiller(billerId, dto, actor, tx),
     );
@@ -53,9 +62,9 @@ export class AdminBillerController {
   async setBillerActive(
     @Param('billerId') billerId: string,
     @Body() body: { active: boolean },
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireActor(user);
     await this.uow.run((tx) =>
       this.billers.setBillerActive(billerId, body.active, actor, tx),
     );
@@ -66,9 +75,9 @@ export class AdminBillerController {
   async createService(
     @Param('billerId') billerId: string,
     @Body() dto: CreateServiceDto,
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireActor(user);
     const input = {
       serviceType: dto.serviceType,
       name: dto.name,
@@ -94,9 +103,9 @@ export class AdminBillerController {
   async updateService(
     @Param('serviceId') serviceId: string,
     @Body() dto: UpdateServiceDto,
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireActor(user);
     const input = {
       serviceType: dto.serviceType,
       name: dto.name,
@@ -122,9 +131,9 @@ export class AdminBillerController {
   async setServiceActive(
     @Param('serviceId') serviceId: string,
     @Body() body: { active: boolean },
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireActor(user);
     await this.uow.run((tx) =>
       this.services.setServiceActive(serviceId, body.active, actor, tx),
     );

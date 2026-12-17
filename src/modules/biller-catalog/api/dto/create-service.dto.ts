@@ -2,9 +2,11 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsNumberString,
+  IsInt,
   IsOptional,
   IsString,
+  Matches,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -29,6 +31,8 @@ class ServiceFieldDto {
   pattern?: string;
 
   @IsOptional()
+  @IsInt()
+  @Min(0)
   sortOrder?: number;
 }
 
@@ -43,10 +47,10 @@ export class CreateServiceDto {
   @IsString()
   subscriberLabel?: string;
 
-  @IsNumberString()
+  @Matches(/^\d+(\.\d{1,2})?$/)
   minAmount: string;
 
-  @IsNumberString()
+  @Matches(/^\d+(\.\d{1,2})?$/)
   maxAmount: string;
 
   @IsOptional()

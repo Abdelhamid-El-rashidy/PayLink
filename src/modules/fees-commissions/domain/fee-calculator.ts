@@ -1,4 +1,5 @@
 import { Money } from '../../../common/domain/money';
+import { FEE_RULE_STRATEGIES } from './fee-strategy';
 
 export type FixedFeeRule = {
   kind: 'FIXED';
@@ -50,29 +51,6 @@ export class FeeCalculator {
   }
 
   static calculate(billAmount: Money, rule: FeeRule): Money {
-    switch (rule.kind) {
-      case 'FIXED':
-        return rule.amount;
-      case 'PERCENT_WITH_MIN':
-        return Money.max(billAmount.percentage(rule.ratePercent), rule.minimum);
-      case 'TIERED_FLAT':
-        return FeeCalculator.tiered(billAmount, rule);
-    }
-  }
-
-  private static tiered(billAmount: Money, rule: TieredFlatFeeRule): Money {
-    const ordered = [...rule.tiers].sort((a, b) => {
-      if (a.upToInclusive === null) return 1;
-      if (b.upToInclusive === null) return -1;
-      return a.upToInclusive.compareTo(b.upToInclusive);
-    });
-
-    for (const tier of ordered) {
-      if (tier.upToInclusive === null || billAmount.lte(tier.upToInclusive)) {
-        return tier.fee;
-      }
-    }
-
-    return ordered[ordered.length - 1].fee;
+    return FEE_RULE_STRATEGIES[rule.kind].calculate(billAmount, rule);
   }
 }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BadRequestError } from '../../../common/domain/errors';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
-import { AuditLogService } from '../../audit/application/audit-log.service';
+import { AuditLogService } from '../../audit';
 import { CreateBillerInput, UpdateBillerInput } from '../domain/biller.types';
 import { BillerEntity } from '../infrastructure/biller.entity';
 
