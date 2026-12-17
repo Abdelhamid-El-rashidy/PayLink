@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Clock } from '../../../common/domain/clock';
 import { NotFoundError } from '../../../common/domain/errors';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { PaymentState } from '../domain/payment-state';
 import { BillerTimeoutError } from '../domain/payment.errors';
+import { nextRetryAt } from '../domain/retry-schedule';
 import {
   BillerGatewayPort,
   BillerPayResult,
@@ -21,6 +23,7 @@ export class PaymentProcessor {
     private readonly gateway: BillerGatewayPort,
     private readonly wallet: WalletPort,
     private readonly repository: PaymentRepository,
+    private readonly clock: Clock,
   ) {}
 
   async process(paymentId: string): Promise<void> {
@@ -103,6 +106,12 @@ export class PaymentProcessor {
             PaymentState.SENT_TO_BILLER,
             PaymentState.UNKNOWN,
             'Biller timeout',
+            tx,
+          );
+          await this.repository.scheduleRetry(
+            payment.id,
+            0,
+            nextRetryAt(this.clock.now(), 0),
             tx,
           );
           break;

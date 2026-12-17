@@ -62,6 +62,26 @@ class InMemoryPaymentRepository extends PaymentRepository {
     });
     this.onUpdateState?.(to);
   }
+
+  async findDueUnknown(
+    _now: Date,
+    _limit: number,
+    _tx: Tx,
+  ): Promise<PaymentRecord[]> {
+    return [];
+  }
+
+  async scheduleRetry(
+    id: string,
+    retryCount: number,
+    nextRetryAt: Date | null,
+    _tx: Tx,
+  ): Promise<void> {
+    const existing = this.rows.get(id);
+    if (existing) {
+      this.rows.set(id, { ...existing, retryCount, nextRetryAt });
+    }
+  }
 }
 
 describe('PaymentProcessor', () => {
@@ -84,6 +104,8 @@ describe('PaymentProcessor', () => {
       serviceFee: Money.of('2.50'),
       totalAmount: Money.of('352.50'),
       failureReason: null,
+      retryCount: 0,
+      nextRetryAt: null,
       createdAt: fixedNow,
       updatedAt: fixedNow,
       ...overrides,
@@ -119,9 +141,11 @@ describe('PaymentProcessor', () => {
       events.push('gateway.pay');
       return { outcome: 'CONFIRMED' as const };
     });
+    const gatewayQueryPayment = jest.fn();
     const gateway: BillerGatewayPort = {
       inquire: gatewayInquire,
       pay: gatewayPay,
+      queryPayment: gatewayQueryPayment,
     };
 
     const walletHold = jest.fn().mockResolvedValue(undefined);
@@ -133,7 +157,13 @@ describe('PaymentProcessor', () => {
       releaseHold: walletReleaseHold,
     };
 
-    const processor = new PaymentProcessor(uow, gateway, wallet, repository);
+    const processor = new PaymentProcessor(
+      uow,
+      gateway,
+      wallet,
+      repository,
+      clock,
+    );
 
     return {
       processor,

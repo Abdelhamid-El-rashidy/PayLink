@@ -34,6 +34,8 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
       serviceFee: record.serviceFee,
       totalAmount: record.totalAmount,
       failureReason: record.failureReason,
+      retryCount: record.retryCount,
+      nextRetryAt: record.nextRetryAt,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     });
@@ -82,6 +84,36 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
     }
   }
 
+  async findDueUnknown(
+    now: Date,
+    limit: number,
+    tx: Tx,
+  ): Promise<PaymentRecord[]> {
+    const entities = await tx
+      .createQueryBuilder(PaymentEntity, 'p')
+      .setLock('pessimistic_write')
+      .setOnLocked('skip_locked')
+      .where('p.state = :state', { state: PaymentState.UNKNOWN })
+      .andWhere('p.next_retry_at <= :now', { now })
+      .orderBy('p.next_retry_at', 'ASC')
+      .take(limit)
+      .getMany();
+    return entities.map((entity) => this.toRecord(entity));
+  }
+
+  async scheduleRetry(
+    id: string,
+    retryCount: number,
+    nextRetryAt: Date | null,
+    tx: Tx,
+  ): Promise<void> {
+    await tx.update(
+      PaymentEntity,
+      { id },
+      { retryCount, nextRetryAt, updatedAt: this.clock.now() },
+    );
+  }
+
   private toRecord(entity: PaymentEntity): PaymentRecord {
     return {
       id: entity.id,
@@ -96,6 +128,8 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
       serviceFee: entity.serviceFee,
       totalAmount: entity.totalAmount,
       failureReason: entity.failureReason,
+      retryCount: entity.retryCount,
+      nextRetryAt: entity.nextRetryAt,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     };
