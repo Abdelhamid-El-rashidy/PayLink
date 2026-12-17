@@ -50,6 +50,13 @@ export class AccountsRepository {
     return repo.save(wallet);
   }
 
+  async findWalletByAccountId(
+    accountId: string,
+    tx: Tx,
+  ): Promise<WalletEntity | null> {
+    return tx.getRepository(WalletEntity).findOne({ where: { accountId } });
+  }
+
   async markVerified(accountId: string, tx: Tx): Promise<void> {
     await tx
       .getRepository(AccountEntity)
