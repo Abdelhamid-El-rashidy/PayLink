@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { LimitsConfig } from '../../config/limits.config';
@@ -15,7 +15,7 @@ import { PromotionEntity } from './infrastructure/promotion.entity';
 import { SystemLimitEntity } from './infrastructure/system-limit.entity';
 import { DbFeeConfigStore } from './infrastructure/db-fee-config.store';
 import { DbLimitsConfig } from './infrastructure/db-limits.config';
-import { NoopPaymentStatsAdapter } from './infrastructure/noop-payment-stats.adapter';
+import { UnavailablePaymentStatsAdapter } from './infrastructure/unavailable-payment-stats.adapter';
 import { AuditModule } from '../audit/audit.module';
 import {
   AccountsWalletModule,
@@ -24,7 +24,9 @@ import {
 import { AdminLimitsController } from './api/admin-limits.controller';
 import { AdminReportsController } from './api/admin-reports.controller';
 import { AdminFeesController } from './api/admin-fees.controller';
+import { AdminPromotionsController } from './api/admin-promotions.controller';
 
+@Global()
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -41,13 +43,14 @@ import { AdminFeesController } from './api/admin-fees.controller';
     { provide: FeePolicy, useClass: FeePolicyService },
     { provide: LimitsConfig, useClass: DbLimitsConfig },
     { provide: AccountSecurityPort, useExisting: DbAccountSecurityAdapter },
-    { provide: PaymentStatsPort, useClass: NoopPaymentStatsAdapter },
+    { provide: PaymentStatsPort, useClass: UnavailablePaymentStatsAdapter },
     PaymentValidationService,
   ],
   controllers: [
     AdminLimitsController,
     AdminReportsController,
     AdminFeesController,
+    AdminPromotionsController,
   ],
   exports: [
     FeePolicy,

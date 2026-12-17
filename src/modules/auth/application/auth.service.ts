@@ -7,7 +7,7 @@ import {
   UnauthenticatedError,
 } from '../../../common/domain/errors';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
-import { AccountsService } from '../../accounts-wallet/application/accounts.service';
+import { AccountsService } from '../../accounts-wallet';
 import { AuthenticatedUser, JwtPayload } from '../domain/auth.types';
 import { PasswordPolicy } from '../domain/password.policy';
 import { Role } from '../domain/role.enum';

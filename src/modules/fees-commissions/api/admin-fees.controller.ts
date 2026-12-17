@@ -1,11 +1,13 @@
 import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
-import { Role } from '../../auth/domain/role.enum';
+import { AuthenticatedUser, Role } from '../../auth';
 import { RolesGuard } from '../../../common/api/roles.guard';
-import { FeeConfigStore } from '../application/fee-config.store';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
-import { ServiceType } from '../application/fee-policy.port';
+import { FeeConfigStore } from '../application/fee-config.store';
+import { parseFeeRule } from '../domain/fee-rule';
+import { requireAdminActor } from './admin-actor';
+import { UpdateFeeRuleDto } from './dto/update-fee-rule.dto';
 
 @Controller('admin/config/fees')
 @UseGuards(RolesGuard)
@@ -18,23 +20,22 @@ export class AdminFeesController {
 
   @Get()
   async getFees() {
-    // minimal: return defaults note; full listing can be added later
-    return { message: 'Use PUT to set rules (serviceType, billerId?, rule)' };
+    return this.store.listRules();
   }
 
   @Put()
   async putFee(
-    @Body()
-    body: { serviceType: ServiceType; billerId?: string | null; rule: any },
-    @CurrentUser() user: { id: string; role: string } | undefined,
+    @Body() dto: UpdateFeeRuleDto,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    const actor = user ?? { id: 'system', role: 'ADMIN' };
+    const actor = requireAdminActor(user);
+    const rule = parseFeeRule(dto.rule);
     await this.uow.run((tx) =>
       this.store.setRule(
-        body.serviceType,
-        body.billerId ?? null,
-        body.rule,
-        actor.id,
+        dto.serviceType,
+        dto.billerId ?? null,
+        rule,
+        actor,
         tx,
       ),
     );

@@ -1,4 +1,8 @@
-import { cairoDateKey, cairoDayBounds } from './cairo-time';
+import {
+  cairoDateKey,
+  cairoDayBounds,
+  cairoDayBoundsForDate,
+} from './cairo-time';
 
 const HOUR = 3_600_000;
 
@@ -40,6 +44,22 @@ describe('cairoDayBounds', () => {
   it('DST end day is 25 hours long (2026-10-29)', () => {
     const { start, end } = cairoDayBounds(new Date('2026-10-29T12:00:00Z'));
     expect((end.getTime() - start.getTime()) / HOUR).toBe(25);
+  });
+});
+
+describe('cairoDayBoundsForDate', () => {
+  it('uses Cairo midnight for winter and summer dates', () => {
+    expect(cairoDayBoundsForDate('2026-12-14').start.toISOString()).toBe(
+      '2026-12-13T22:00:00.000Z',
+    );
+    expect(cairoDayBoundsForDate('2026-07-10').start.toISOString()).toBe(
+      '2026-07-09T21:00:00.000Z',
+    );
+  });
+
+  it('rejects malformed dates', () => {
+    expect(() => cairoDayBoundsForDate('14-12-2026')).toThrow();
+    expect(() => cairoDayBoundsForDate('2026-02-30')).toThrow();
   });
 });
 

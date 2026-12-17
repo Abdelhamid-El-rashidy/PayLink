@@ -2,8 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { BadRequestError } from '../../../common/domain/errors';
 import { Money } from '../../../common/domain/money';
 import { Tx } from '../../../common/infrastructure/unit-of-work';
-import { AuditLogService } from '../../audit/application/audit-log.service';
+import { AuditLogService } from '../../audit';
 import { CreateServiceInput, UpdateServiceInput } from '../domain/biller.types';
+import {
+  assertUniqueFieldKeys,
+  assertValidAmountRange,
+} from '../domain/biller';
 import { BillerEntity } from '../infrastructure/biller.entity';
 import { BillerServiceEntity } from '../infrastructure/biller-service.entity';
 import { BillerServiceFieldEntity } from '../infrastructure/biller-service-field.entity';
@@ -25,12 +29,8 @@ export class BillerServiceCatalogService {
 
     const min = Money.of(input.minAmount);
     const max = Money.of(input.maxAmount);
-    if (min.gt(max)) {
-      throw new BadRequestError(
-        'minAmount must be <= maxAmount',
-        'INVALID_SERVICE_AMOUNT_RANGE',
-      );
-    }
+    assertValidAmountRange(min, max);
+    assertUniqueFieldKeys(input.fields ?? []);
 
     const svcRepo = tx.getRepository(BillerServiceEntity);
     const svc = svcRepo.create({
@@ -101,12 +101,8 @@ export class BillerServiceCatalogService {
       found.minAmount = Money.of(input.minAmount);
     if (input.maxAmount !== undefined)
       found.maxAmount = Money.of(input.maxAmount);
-    if (found.minAmount.gt(found.maxAmount)) {
-      throw new BadRequestError(
-        'minAmount must be <= maxAmount',
-        'INVALID_SERVICE_AMOUNT_RANGE',
-      );
-    }
+    assertValidAmountRange(found.minAmount, found.maxAmount);
+    if (input.fields) assertUniqueFieldKeys(input.fields);
     if (input.active !== undefined) found.active = input.active;
 
     const saved = await svcRepo.save(found);

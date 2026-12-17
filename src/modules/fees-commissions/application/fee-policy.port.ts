@@ -1,7 +1,8 @@
 import { Money } from '../../../common/domain/money';
 import { FeeQuote } from '../domain/fee-calculator';
+import type { ServiceType } from '../../biller-catalog';
 
-export type ServiceType = 'ELECTRICITY' | 'WATER' | 'MOBILE_TOPUP' | 'INTERNET';
+export type { ServiceType } from '../../biller-catalog';
 
 export interface FeeQuoteInput {
   billerId: string;

@@ -7,18 +7,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
-import { Role } from '../../auth/domain/role.enum';
+import { Role } from '../../auth';
 import { RolesGuard } from '../../../common/api/roles.guard';
-
-export abstract class ReportingPort {
-  abstract dailyTotals(day: { start: Date; end: Date }): Promise<{
-    paymentsCompletedCount: number;
-    paymentsCompletedTotal: string;
-    feesTotal: string;
-    commissionsTotal: string;
-    topUpsTotal: string;
-  }>;
-}
+import { BadRequestError } from '../../../common/domain/errors';
+import { cairoDayBoundsForDate } from '../../../common/domain/cairo-time';
+import { ReportingPort } from '../application/reporting.port';
 
 @Controller('admin/reports')
 @UseGuards(RolesGuard)
@@ -32,17 +25,18 @@ export class AdminReportsController {
 
   @Get('daily-totals')
   async dailyTotals(@Query('date') date?: string) {
+    if (!date) {
+      throw new BadRequestError('date query param required (YYYY-MM-DD)');
+    }
+    const { start, end } = cairoDayBoundsForDate(date);
     if (!this.reporting) {
       return {
         message: 'Reporting not available yet (P3 not wired)',
-        date: date ?? null,
+        date,
+        start: start.toISOString(),
+        end: end.toISOString(),
       };
     }
-    if (!date) {
-      return { message: 'date query param required (YYYY-MM-DD)' };
-    }
-    const start = new Date(`${date}T00:00:00.000Z`);
-    const end = new Date(`${date}T23:59:59.999Z`);
     return this.reporting.dailyTotals({ start, end });
   }
 }

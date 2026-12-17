@@ -16,6 +16,8 @@ describe('FeePolicyService', () => {
       }),
       setRule: jest.fn(),
       setPromotion: jest.fn(),
+      listRules: jest.fn().mockResolvedValue([]),
+      listPromotions: jest.fn().mockResolvedValue([]),
     };
     const service = new FeePolicyService(store);
 
@@ -41,6 +43,8 @@ describe('FeePolicyService', () => {
       getPromotion: jest.fn().mockResolvedValue(null),
       setRule: jest.fn(),
       setPromotion: jest.fn(),
+      listRules: jest.fn().mockResolvedValue([]),
+      listPromotions: jest.fn().mockResolvedValue([]),
     };
     const service = new FeePolicyService(store);
 

@@ -1,14 +1,17 @@
 import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { Roles } from '../../../common/api/roles.decorator';
-import { Role } from '../../auth/domain/role.enum';
+import { AuthenticatedUser, Role } from '../../auth';
 import { RolesGuard } from '../../../common/api/roles.guard';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { LimitsConfig } from '../../../config/limits.config';
-import { VerificationLevel } from '../../accounts-wallet/domain/enums';
+import { VerificationLevel } from '../../accounts-wallet';
+import { AuditLogService } from '../../audit';
 import { SystemLimitEntity } from '../infrastructure/system-limit.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { requireAdminActor } from './admin-actor';
+import { UpdateLimitDto } from './dto/update-limit.dto';
 
 @Controller('admin/config/limits')
 @UseGuards(RolesGuard)
@@ -17,6 +20,7 @@ export class AdminLimitsController {
   constructor(
     private readonly limits: LimitsConfig,
     private readonly uow: UnitOfWork,
+    private readonly audit: AuditLogService,
     @InjectRepository(SystemLimitEntity)
     private readonly systemLimits: Repository<SystemLimitEntity>,
   ) {}
@@ -39,19 +43,35 @@ export class AdminLimitsController {
 
   @Patch()
   async updateLimits(
-    @Body() body: { key: string; value: string },
-    @CurrentUser() _user?: { id: string; role: string },
+    @Body() dto: UpdateLimitDto,
+    @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
-    void _user;
+    const actor = requireAdminActor(user);
     await this.uow.run(async (tx) => {
       const repo = tx.getRepository(SystemLimitEntity);
-      let row = await repo.findOne({ where: { key: body.key } });
-      if (!row) {
-        row = repo.create({ key: body.key, value: body.value });
-      } else {
-        row.value = body.value;
-      }
-      await repo.save(row);
+      const row = await repo.findOne({ where: { key: dto.key } });
+      const oldValue = row?.value ?? null;
+      const saved =
+        row ??
+        repo.create({
+          key: dto.key,
+          value: dto.value,
+        });
+      saved.value = dto.value;
+      await repo.save(saved);
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          actorRole: actor.role,
+          action: 'SYSTEM_LIMIT_CHANGED',
+          entityType: 'SystemLimit',
+          entityId: dto.key,
+          oldValue: { key: dto.key, value: oldValue },
+          newValue: { key: dto.key, value: dto.value },
+          reason: 'ADMIN_CONFIG',
+        },
+        tx,
+      );
     });
     return { ok: true };
   }

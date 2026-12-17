@@ -7,7 +7,7 @@ import {
   VelocityBlockedError,
 } from '../../../common/domain/errors';
 import { LimitsConfig } from '../../../config/limits.config';
-import { VerificationLevel } from '../../accounts-wallet/domain/enums';
+import { VerificationLevel } from '../../accounts-wallet';
 import { AccountSecurityPort, PaymentStatsPort } from './fraud-ports';
 import { PaymentValidationService } from './payment-validation.service';
 
@@ -130,14 +130,19 @@ describe('PaymentValidationService', () => {
     );
   });
 
-  it('does not block-then-throw without tx (cannot persist block)', async () => {
+  it('rejects a velocity violation explicitly when tx is missing', async () => {
     const { service, accountPort } = make(
       {},
       { countFundsHeldSince: jest.fn().mockResolvedValue(5) },
     );
     await expect(
       service.assertPayable({ accountId: 'a1', total: Money.of('10.00') }),
-    ).rejects.toBeInstanceOf(VelocityBlockedError);
+    ).rejects.toEqual(
+      expect.objectContaining({
+        code: 'MISSING_TRANSACTION',
+        name: 'BadRequestError',
+      }),
+    );
     expect(accountPort.blockUntil).not.toHaveBeenCalled();
   });
 });

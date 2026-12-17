@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Money } from '../../../common/domain/money';
 import { LimitsConfig } from '../../../config/limits.config';
-import { VerificationLevel } from '../../accounts-wallet/domain/enums';
+import { VerificationLevel } from '../../accounts-wallet';
 import { SystemLimitEntity } from './system-limit.entity';
 
 @Injectable()
