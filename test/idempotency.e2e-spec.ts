@@ -112,7 +112,12 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
     }
 
     await uow.run((tx) =>
-      service.complete(first.recordId, '11111111-1111-4111-8111-111111111111', snapshot, tx),
+      service.complete(
+        first.recordId,
+        '11111111-1111-4111-8111-111111111111',
+        snapshot,
+        tx,
+      ),
     );
 
     const replay = await uow.run((tx) =>
@@ -157,7 +162,12 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
     }
 
     await uow.run((tx) =>
-      service.complete(first.recordId, '11111111-1111-4111-8111-111111111111', { paymentId: '11111111-1111-4111-8111-111111111111' }, tx),
+      service.complete(
+        first.recordId,
+        '11111111-1111-4111-8111-111111111111',
+        { paymentId: '11111111-1111-4111-8111-111111111111' },
+        tx,
+      ),
     );
 
     fakeClock.advance(TWENTY_FOUR_HOURS_MS);
