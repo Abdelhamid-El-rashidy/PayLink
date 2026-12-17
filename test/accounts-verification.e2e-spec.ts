@@ -3,11 +3,16 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { UnitOfWork } from '../src/common/infrastructure/unit-of-work';
+import { AccountSecurityPort } from '../src/modules/fees-commissions';
 
 describe('Accounts + OTP verification (e2e, real Postgres)', () => {
   let app: INestApplication;
   const phone = `+20177${Date.now().toString().slice(-7)}`;
   let token: string;
+  let accountId: string;
+  let uow: UnitOfWork;
+  let security: AccountSecurityPort;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -16,12 +21,15 @@ describe('Accounts + OTP verification (e2e, real Postgres)', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+    uow = app.get(UnitOfWork);
+    security = app.get(AccountSecurityPort);
 
     const reg = await request(app.getHttpServer())
       .post('/auth/register')
       .send({ fullName: 'Verify Me', phone, password: 'Password1' })
       .expect(201);
     token = reg.body.accessToken;
+    accountId = reg.body.user.accountId;
   });
 
   afterAll(async () => {
@@ -111,6 +119,57 @@ describe('Accounts + OTP verification (e2e, real Postgres)', () => {
     expect(requested2.body.status).toBe('otp_sent');
     expect(requested2.body.devOtpCode).toMatch(/^\d{6}$/);
     expect(requested2.body.devOtpCode).not.toBe(requested.body.devOtpCode);
+  });
+
+  it('rejects a confirm with no OTP requested and a malformed code', async () => {
+    const phone3 = `+20179${Date.now().toString().slice(-7)}`;
+    const reg = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ fullName: 'No OTP', phone: phone3, password: 'Password1' })
+      .expect(201);
+    const token3 = reg.body.accessToken as string;
+
+    const missing = await request(app.getHttpServer())
+      .post('/accounts/me/verification/confirm')
+      .set('Authorization', `Bearer ${token3}`)
+      .send({ code: '123456' })
+      .expect(400);
+    expect(missing.body.error.code).toBe('OTP_INVALID_OR_EXPIRED');
+
+    const malformed = await request(app.getHttpServer())
+      .post('/accounts/me/verification/confirm')
+      .set('Authorization', `Bearer ${token3}`)
+      .send({ code: '12a456' })
+      .expect(400);
+    expect(malformed.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('audits OTP request and account verification in the same transaction', async () => {
+    const rows = await uow.run((tx) =>
+      tx.query(
+        'SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY created_at',
+        [accountId],
+      ),
+    );
+    expect(rows.map((row: { action: string }) => row.action)).toEqual([
+      'OTP_REQUESTED',
+      'ACCOUNT_VERIFIED',
+    ]);
+  });
+
+  it('exposes the real account security state to fraud checks', async () => {
+    await expect(security.getSecurityState(accountId)).resolves.toMatchObject({
+      status: 'ACTIVE',
+      verificationLevel: 'VERIFIED',
+    });
+
+    const until = new Date(Date.now() + 10 * 60 * 1000);
+    await uow.run((tx) =>
+      security.blockUntil(accountId, until, 'velocity check', tx),
+    );
+    const blocked = await security.getSecurityState(accountId);
+    expect(blocked.status).toBe('BLOCKED');
+    expect(blocked.blockedUntil?.toISOString()).toBe(until.toISOString());
   });
 
   it('requires auth', async () => {
