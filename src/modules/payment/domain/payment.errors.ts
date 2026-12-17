@@ -1,5 +1,6 @@
 import {
   BusinessRuleError,
+  DomainError,
   NotFoundError,
 } from '../../../common/domain/errors';
 
@@ -23,5 +24,11 @@ export class BillerTimeoutError extends BusinessRuleError {
       billerId ? `Biller ${billerId} timed out` : 'Biller request timed out',
       billerId !== undefined ? { billerId } : undefined,
     );
+  }
+}
+
+export class NotImplementedError extends DomainError {
+  constructor(message = 'Not implemented') {
+    super('NOT_IMPLEMENTED', message, 'BUSINESS_RULE');
   }
 }
