@@ -26,9 +26,9 @@ describe('history pagination', () => {
     }
   });
 
-  it('returns the requested slice with paging metadata', () => {
-    const items = ['a', 'b', 'c', 'd', 'e'];
-    expect(paginate(items, items.length, { page: 2, pageSize: 2 })).toEqual({
+  it('describes a page already sliced by the store', () => {
+    const items = ['c', 'd'];
+    expect(paginate(items, 5, { page: 2, pageSize: 2 })).toEqual({
       items: ['c', 'd'],
       page: 2,
       pageSize: 2,
@@ -50,7 +50,7 @@ describe('history pagination', () => {
   });
 
   it('reports the last page accurately', () => {
-    expect(paginate(['a', 'b', 'c', 'd', 'e'], 5, { page: 3, pageSize: 2 })).toEqual({
+    expect(paginate(['e'], 5, { page: 3, pageSize: 2 })).toEqual({
       items: ['e'],
       page: 3,
       pageSize: 2,

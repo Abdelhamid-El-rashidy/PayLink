@@ -47,16 +47,16 @@ export function normalizePage(request: PageRequest = {}): NormalizedPage {
   return { page, pageSize, offset: (page - 1) * pageSize };
 }
 
-/** `items` is the full ordered result set; `total` may be a cheaper count from the store. */
+/** `items` is one already-sliced page from the store; `total` is the full matching count. */
 export function paginate<T>(
   items: ReadonlyArray<T>,
   total: number,
   request: PageRequest = {},
 ): Page<T> {
-  const { page, pageSize, offset } = normalizePage(request);
+  const { page, pageSize } = normalizePage(request);
   const totalPages = Math.ceil(total / pageSize);
   return {
-    items: items.slice(offset, offset + pageSize),
+    items: [...items],
     page,
     pageSize,
     total,
