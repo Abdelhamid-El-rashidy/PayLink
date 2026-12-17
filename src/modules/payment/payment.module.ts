@@ -12,6 +12,7 @@ import { FeesCommissionsModule } from '../fees-commissions/fees-commissions.modu
 import { IdempotencyService } from './application/idempotency.service';
 import { PayBillService } from './application/pay-bill.service';
 import { PaymentProcessor } from './application/payment-processor.service';
+import { PaymentQueryService } from './application/payment-query.service';
 import { UnknownResolver } from './application/unknown-resolver.service';
 import { UnknownRetryScheduler } from './application/unknown-retry.scheduler';
 import { BillerCatalogPort } from './application/ports/biller-catalog.port';
@@ -19,6 +20,7 @@ import { BillerGatewayPort } from './application/ports/biller-gateway.port';
 import { PaymentRepository } from './application/ports/payment.repository';
 import { WalletPort } from './application/ports/wallet.port';
 import { PaymentsController } from './api/payments.controller';
+import { SupportPaymentsController } from './api/support-payments.controller';
 import { IdempotencyRecordEntity } from './infrastructure/idempotency-record.entity';
 import { PaymentEntity } from './infrastructure/payment.entity';
 import { TypeOrmPaymentRepository } from './infrastructure/payment.repository.impl';
@@ -36,6 +38,7 @@ import { TypeOrmPaymentStatsAdapter } from './infrastructure/typeorm-payment-sta
     IdempotencyService,
     PayBillService,
     PaymentProcessor,
+    PaymentQueryService,
     UnknownResolver,
     UnknownRetryScheduler,
     { provide: PaymentRepository, useClass: TypeOrmPaymentRepository },
@@ -68,7 +71,7 @@ import { TypeOrmPaymentStatsAdapter } from './infrastructure/typeorm-payment-sta
       inject: [BillerCatalogQuery],
     },
   ],
-  controllers: [PaymentsController],
+  controllers: [PaymentsController, SupportPaymentsController],
   exports: [
     PayBillService,
     PaymentProcessor,

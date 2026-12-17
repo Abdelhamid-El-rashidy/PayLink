@@ -55,6 +55,26 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
     return entity ? this.toRecord(entity) : null;
   }
 
+  async findByAccount(
+    accountId: string,
+    limit: number,
+    offset: number,
+    tx?: Tx,
+  ): Promise<{ items: PaymentRecord[]; total: number }> {
+    const manager = tx ?? this.dataSource.manager;
+    const [entities, total] = await manager
+      .createQueryBuilder(PaymentEntity, 'p')
+      .where('p.account_id = :accountId', { accountId })
+      .orderBy('p.created_at', 'DESC')
+      .take(limit)
+      .skip(offset)
+      .getManyAndCount();
+    return {
+      items: entities.map((entity) => this.toRecord(entity)),
+      total,
+    };
+  }
+
   async updateState(
     id: string,
     from: PaymentState,
