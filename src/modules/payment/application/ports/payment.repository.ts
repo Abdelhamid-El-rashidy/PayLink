@@ -28,6 +28,13 @@ export abstract class PaymentRepository {
 
   abstract findByRef(ref: string, tx?: Tx): Promise<PaymentRecord | null>;
 
+  abstract findByAccount(
+    accountId: string,
+    limit: number,
+    offset: number,
+    tx?: Tx,
+  ): Promise<{ items: PaymentRecord[]; total: number }>;
+
   /**
    * Transitions a payment from `from` to `to` using compare-and-set on the current state.
    * Throws if the row is not currently in state `from`.

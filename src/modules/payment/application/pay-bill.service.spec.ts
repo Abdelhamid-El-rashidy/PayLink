@@ -56,6 +56,15 @@ class InMemoryPaymentRepository extends PaymentRepository {
     return null;
   }
 
+  async findByAccount(
+    _accountId: string,
+    _limit: number,
+    _offset: number,
+    _tx?: Tx,
+  ): Promise<{ items: PaymentRecord[]; total: number }> {
+    return { items: [], total: 0 };
+  }
+
   async updateState(
     id: string,
     from: PaymentState,

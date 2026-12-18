@@ -1,4 +1,14 @@
-import { Body, Controller, HttpStatus, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -13,11 +23,18 @@ import { AuthenticatedUser } from '../../auth/domain/auth.types';
 import { Role } from '../../auth/domain/role.enum';
 import { PayBillService } from '../application/pay-bill.service';
 import { PaymentProcessor } from '../application/payment-processor.service';
+import { PaymentQueryService } from '../application/payment-query.service';
 import {
   PaymentRecord,
   PaymentRepository,
 } from '../application/ports/payment.repository';
 import { PaymentState } from '../domain/payment-state';
+import {
+  ListPaymentsQueryDto,
+  PaymentDetailsDto,
+  PaymentListResponseDto,
+  toPaymentDetailsDto,
+} from './payment-query.dto';
 import { PayBillDto, PaymentResponseDto } from './payment.dto';
 
 @ApiTags('payments')
@@ -28,6 +45,7 @@ export class PaymentsController {
     private readonly payBill: PayBillService,
     private readonly processor: PaymentProcessor,
     private readonly repository: PaymentRepository,
+    private readonly queries: PaymentQueryService,
   ) {}
 
   @Post()
@@ -76,6 +94,49 @@ export class PaymentsController {
     }
 
     return result;
+  }
+
+  @Get()
+  @Roles(Role.CUSTOMER, Role.AGENT)
+  @ApiOperation({ summary: 'List paginated payments for the current account' })
+  @ApiResponse({ status: 200, type: PaymentListResponseDto })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Forbidden for current role' })
+  @ApiResponse({ status: 404, description: 'Not found' })
+  async list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListPaymentsQueryDto,
+  ): Promise<PaymentListResponseDto> {
+    const accountId = this.requireAccountId(user);
+    const page = await this.queries.listForCustomer(
+      accountId,
+      query.page ?? 1,
+      query.pageSize ?? 20,
+    );
+    return {
+      items: page.items.map(toPaymentDetailsDto),
+      total: page.total,
+      page: page.page,
+      pageSize: page.pageSize,
+    };
+  }
+
+  @Get(':id')
+  @Roles(Role.CUSTOMER, Role.AGENT)
+  @ApiOperation({
+    summary: 'Get details for a single payment owned by account',
+  })
+  @ApiResponse({ status: 200, type: PaymentDetailsDto })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Forbidden for current role' })
+  @ApiResponse({ status: 404, description: 'Payment not found' })
+  async getById(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PaymentDetailsDto> {
+    const accountId = this.requireAccountId(user);
+    const record = await this.queries.getForCustomer(accountId, id);
+    return toPaymentDetailsDto(record);
   }
 
   private toResponseDto(record: PaymentRecord): PaymentResponseDto {
