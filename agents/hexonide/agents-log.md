@@ -756,15 +756,15 @@ Edit the biller's `fetchSettlement` parser inside its adapter folder; the detect
 
 | Slice | Status | Notes |
 |-------|--------|-------|
-| S0 Foundation | not started | waiting for repo sync and section 4 facts |
-| S1 Adapters and gateway | not started | |
-| S2 Dispatch, requery, callbacks | not started | |
-| S3 Notifications | not started | |
-| S4 Reconciliation | not started | |
-| S5 ElectroCo v2 | not started | |
-| S6 NetCo | not started | Could |
-| S7 Event-driven evolution | not started | decide tier Thursday morning |
-| S8 Hardening and docs | not started | |
+| S0 Foundation | done | Shared ports, outbox, configuration and local mocks are present |
+| S1 Adapters and gateway | done | ElectroCo, AquaCo and TopUpNet adapters; NetCo remains optional |
+| S2 Dispatch, requery, callbacks | done | Dispatch workflow, retries, unknown resolution and callback endpoint |
+| S3 Notifications | done | Outbox-driven SMS/push dispatch, retry and undelivered state |
+| S4 Reconciliation | done | Settlement reconciliation and review API |
+| S5 ElectroCo v2 | done | v2 protocol path and mock are present |
+| S6 NetCo | not included | Optional Could item |
+| S7 Event-driven evolution | done | PostgreSQL outbox with in-process publisher; see ADR 0002 |
+| S8 Hardening and docs | in progress | DB-backed e2e passed; load target and live deploy/rollback are not evidenced |
 
 ## 20. Decisions and spec conflicts (append-only; status: proposed or agreed)
 
@@ -806,3 +806,11 @@ Tests: none yet.
 Decisions: D1 to D14 proposed.
 Next: S0. Owner syncs the repository, pastes `git log`, the `src/` tree and files named in section 4, so the assistant can fill the integration facts and start with the shared ports, outbox module and mock-billers skeleton.
 Prompt log candidates: none yet.
+
+### 2026-12-18 - P4 integration and final audit
+Done: connected payment processing to wallet and biller adapters, implemented payment inquiry and daily totals reporting, verified the PostgreSQL e2e suite, and added delivery/design notes.
+Files: payment integration bindings, payment wallet/biller adapters, workflow/outbox/notification/reconciliation modules, migrations, docs and CI.
+Tests: PostgreSQL e2e: 14 suites / 120 tests passed. Earlier unit run: 45 suites / 425 tests passed. Final build/lint/format and coverage checks pending.
+Decisions: D1-D14 remain the implementation choices; ADRs record modular-monolith, port/outbox, and data ownership decisions.
+Next: finish final checks and hand off uncommitted changes.
+Prompt log candidates: entries 4-8 record five AI suggestions/implementation decisions fixed after repository and database evidence.

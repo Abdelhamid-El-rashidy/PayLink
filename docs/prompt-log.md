@@ -9,6 +9,16 @@
 
 # prompts
 
+### 4: P4 integration and verification | 2026-12-18 | P4
+
+| ID | Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict and why |
+|----|------|--------|-------|----------------|--------|-------------------|-----------------|
+| 4 | 2026-12-18 | P4 | integration | Codex | Finish P4 by connecting the modules to the existing P3 payment and wallet code. | Connected the real wallet and biller adapters, payment outcome/query ports, and transactional notification events. | Fixed the initial stub wiring: tests need the real transaction behavior and a usable API path. |
+| 5 | 2026-12-18 | P4 | database | Codex | Run the end-to-end tests against the provided PostgreSQL instance. | Removed dependence on pgcrypto/uuid-ossp for UUID generation supported by PostgreSQL 13+, then ran migrations and e2e. | Fixed: the local Postgres instance did not permit extension installation; built-in `gen_random_uuid()` worked. |
+| 6 | 2026-12-18 | P4 | testing | Codex | Diagnose the two failing e2e tests after the database run. | Corrected test cleanup to use `TRUNCATE ... CASCADE` where idempotency records reference payments. | Fixed: the cleanup violated the real foreign key and failed before each scenario. |
+| 7 | 2026-12-18 | P4 | requirements audit | Codex | Reread the requirements and ensure the customer sees bill amount, fee and total before payment. | Added `POST /payments/inquiry`, calling the catalog, biller inquiry and fee policy. | Fixed: the payment route existed, but the mandatory inquiry use case was missing. |
+| 8 | 2026-12-18 | P4 | requirements audit | Codex | Replace the placeholder admin daily-report response with a real report. | Bound a TypeORM ReportingPort adapter that aggregates completed amounts, fees, commissions and failure states for the Cairo date interval. | Fixed: the placeholder response falsely represented an available API while returning no business totals. |
+
 ### 1: User stories
 
 Role: you're a business analyst on a software project.
