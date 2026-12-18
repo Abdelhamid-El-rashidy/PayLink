@@ -74,6 +74,26 @@ class InMemoryPaymentRepository extends PaymentRepository {
       failureReason: reason,
     });
   }
+
+  async findDueUnknown(
+    _now: Date,
+    _limit: number,
+    _tx: Tx,
+  ): Promise<PaymentRecord[]> {
+    return [];
+  }
+
+  async scheduleRetry(
+    id: string,
+    retryCount: number,
+    nextRetryAt: Date | null,
+    _tx: Tx,
+  ): Promise<void> {
+    const existing = this.rows.get(id);
+    if (existing) {
+      this.rows.set(id, { ...existing, retryCount, nextRetryAt });
+    }
+  }
 }
 
 describe('PayBillService', () => {
@@ -123,9 +143,11 @@ describe('PayBillService', () => {
       };
     });
     const gatewayPay = jest.fn();
+    const gatewayQueryPayment = jest.fn();
     const gateway: BillerGatewayPort = {
       inquire: gatewayInquire,
       pay: gatewayPay,
+      queryPayment: gatewayQueryPayment,
     };
 
     const defaultQuote: FeeQuote = {
@@ -278,6 +300,8 @@ describe('PayBillService', () => {
       serviceFee: Money.of('2.50'),
       totalAmount: Money.of('352.50'),
       failureReason: null,
+      retryCount: 0,
+      nextRetryAt: null,
       createdAt: FIXED_NOW,
       updatedAt: FIXED_NOW,
     };

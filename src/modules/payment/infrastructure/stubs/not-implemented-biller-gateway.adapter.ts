@@ -4,6 +4,7 @@ import {
   BillInquiryResult,
   BillerGatewayPort,
   BillerPayResult,
+  BillerQueryResult,
 } from '../../application/ports/biller-gateway.port';
 import { NotImplementedError } from '../../domain/payment.errors';
 
@@ -26,5 +27,14 @@ export class NotImplementedBillerGateway extends BillerGatewayPort {
     _amount: Money,
   ): Promise<BillerPayResult> {
     throw new NotImplementedError('BillerGatewayPort.pay is not implemented');
+  }
+
+  async queryPayment(
+    _billerId: string,
+    _paymentRef: string,
+  ): Promise<BillerQueryResult> {
+    throw new NotImplementedError(
+      'BillerGatewayPort.queryPayment is not implemented',
+    );
   }
 }

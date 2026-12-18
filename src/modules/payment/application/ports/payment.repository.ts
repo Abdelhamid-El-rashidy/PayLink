@@ -15,6 +15,8 @@ export type PaymentRecord = {
   serviceFee: Money;
   totalAmount: Money;
   failureReason: string | null;
+  retryCount: number;
+  nextRetryAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -35,6 +37,19 @@ export abstract class PaymentRepository {
     from: PaymentState,
     to: PaymentState,
     reason: string | null,
+    tx: Tx,
+  ): Promise<void>;
+
+  abstract findDueUnknown(
+    now: Date,
+    limit: number,
+    tx: Tx,
+  ): Promise<PaymentRecord[]>;
+
+  abstract scheduleRetry(
+    id: string,
+    retryCount: number,
+    nextRetryAt: Date | null,
     tx: Tx,
   ): Promise<void>;
 }

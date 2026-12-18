@@ -11,6 +11,11 @@ export type BillerPayResult = {
   reason?: string;
 };
 
+export type BillerQueryResult = {
+  outcome: 'CONFIRMED' | 'REFUSED' | 'NOT_FOUND' | 'PENDING';
+  reason?: string;
+};
+
 export abstract class BillerGatewayPort {
   /**
    * Queries the biller for the current bill due for `subscriberRef`.
@@ -31,4 +36,10 @@ export abstract class BillerGatewayPort {
     subscriberRef: string,
     amount: Money,
   ): Promise<BillerPayResult>;
+
+  /** Queries the biller for the status of a previously submitted payment. */
+  abstract queryPayment(
+    billerId: string,
+    paymentRef: string,
+  ): Promise<BillerQueryResult>;
 }

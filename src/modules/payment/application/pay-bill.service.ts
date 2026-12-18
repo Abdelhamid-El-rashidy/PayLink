@@ -104,6 +104,8 @@ export class PayBillService {
         serviceFee: quote.fee,
         totalAmount: quote.total,
         failureReason: null,
+        retryCount: 0,
+        nextRetryAt: null,
         createdAt: now,
         updatedAt: now,
       };
