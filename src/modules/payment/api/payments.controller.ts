@@ -19,6 +19,7 @@ import { Response } from 'express';
 import { CurrentUser } from '../../../common/api/current-user.decorator';
 import { Roles } from '../../../common/api/roles.decorator';
 import { UnauthenticatedError } from '../../../common/domain/errors';
+import { BadRequestError } from '../../../common/domain/errors';
 import { AuthenticatedUser } from '../../auth/domain/auth.types';
 import { Role } from '../../auth/domain/role.enum';
 import { PayBillService } from '../application/pay-bill.service';
@@ -29,13 +30,14 @@ import {
   PaymentRepository,
 } from '../application/ports/payment.repository';
 import { PaymentState } from '../domain/payment-state';
+import { Money } from '../../../common/domain/money';
 import {
   ListPaymentsQueryDto,
   PaymentDetailsDto,
   PaymentListResponseDto,
   toPaymentDetailsDto,
 } from './payment-query.dto';
-import { PayBillDto, PaymentResponseDto } from './payment.dto';
+import { BillInquiryDto, PayBillDto, PaymentResponseDto } from './payment.dto';
 
 @ApiTags('payments')
 @ApiBearerAuth()
@@ -47,6 +49,22 @@ export class PaymentsController {
     private readonly repository: PaymentRepository,
     private readonly queries: PaymentQueryService,
   ) {}
+
+  @Post('inquiry')
+  @Roles(Role.CUSTOMER, Role.AGENT)
+  @ApiOperation({
+    summary: 'Inquire a bill and return its fee and total before payment',
+  })
+  @ApiResponse({ status: 201, description: 'Bill amount and payment quote' })
+  async inquire(@Body() dto: BillInquiryDto) {
+    return this.payBill.inquire({
+      serviceId: dto.serviceId,
+      subscriberRef: dto.subscriberRef,
+      requestedAmount: dto.requestedAmount
+        ? Money.of(dto.requestedAmount)
+        : undefined,
+    });
+  }
 
   @Post()
   @Roles(Role.CUSTOMER, Role.AGENT)
@@ -73,12 +91,25 @@ export class PaymentsController {
     @Body() dto: PayBillDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<PaymentResponseDto> {
-    const accountId = this.requireAccountId(user);
+    const isAgent = user.role === Role.AGENT;
+    if (isAgent && !dto.customerAccountId) {
+      throw new BadRequestError(
+        'customerAccountId is required for agent payments',
+        'CUSTOMER_ACCOUNT_REQUIRED',
+      );
+    }
+    const accountId = isAgent
+      ? dto.customerAccountId!
+      : this.requireAccountId(user);
     const result = await this.payBill.pay({
       accountId,
       serviceId: dto.serviceId,
       subscriberRef: dto.subscriberRef,
       idempotencyKey: dto.idempotencyKey,
+      agentAccountId: isAgent ? this.requireAccountId(user) : undefined,
+      requestedAmount: dto.requestedAmount
+        ? Money.of(dto.requestedAmount)
+        : undefined,
     });
 
     if (result.state === PaymentState.FUNDS_HELD) {

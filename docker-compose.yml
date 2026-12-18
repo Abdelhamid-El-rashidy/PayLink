@@ -1,4 +1,3 @@
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,29 +7,51 @@ services:
       POSTGRES_USER: ${DB_USER:-paylink}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - '${DB_PORT:-5432}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-paylink} -d ${DB_NAME:-paylink_test}"]
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${DB_USER:-paylink} -d ${DB_NAME:-paylink_test}',
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
 
   api:
-    image: abdelhamid5/paylink:latest
+    image: paylink-api:local
+    build: .
     container_name: paylink-api
-    pull_policy: always
     env_file:
       - .env
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
+      ELECTROCO_BASE_URL: http://mock-billers:4001
+      AQUACO_BASE_URL: http://mock-billers:4002
+      TOPUPNET_BASE_URL: http://mock-billers:4003
+      TOPUPNET_CALLBACK_URL: http://api:3000/callbacks/topupnet
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-secret}
     ports:
-      - "3000:3000"
+      - '3000:3000'
     depends_on:
       postgres:
         condition: service_healthy
+      mock-billers:
+        condition: service_started
+
+  mock-billers:
+    build:
+      context: ./mock-billers
+    container_name: paylink-mock-billers
+    environment:
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-secret}
+      ELECTROCO_SIGNING_SECRET: ${ELECTROCO_SIGNING_SECRET:-local-signing-secret}
+      TOPUPNET_CALLBACK_DELAY_MS: ${TOPUPNET_CALLBACK_DELAY_MS:-3000}
+    ports:
+      - '4000:4000'
 
 volumes:
   pgdata:

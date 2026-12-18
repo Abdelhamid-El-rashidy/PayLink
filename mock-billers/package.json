@@ -1,0 +1,9 @@
+{
+  "name": "paylink-mock-billers",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

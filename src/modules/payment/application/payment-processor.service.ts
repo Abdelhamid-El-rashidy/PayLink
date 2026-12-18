@@ -1,5 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Clock } from '../../../common/domain/clock';
+import {
+  PaymentEventPayload,
+  PaymentEventType,
+} from '../../../common/events/payment-events';
 import { NotFoundError } from '../../../common/domain/errors';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
 import { PaymentState } from '../domain/payment-state';
@@ -11,6 +15,10 @@ import {
 } from './ports/biller-gateway.port';
 import { PaymentRecord, PaymentRepository } from './ports/payment.repository';
 import { WalletPort } from './ports/wallet.port';
+import { OutboxWriter } from '../../outbox';
+import { BillerCatalogQuery } from '../../biller-catalog';
+import { calculateAgentCommission } from '../../fees-commissions';
+import { Tx } from '../../../common/infrastructure/unit-of-work';
 
 type GatewayOutcome = BillerPayResult | { outcome: 'TIMEOUT' };
 
@@ -24,6 +32,8 @@ export class PaymentProcessor {
     private readonly wallet: WalletPort,
     private readonly repository: PaymentRepository,
     private readonly clock: Clock,
+    @Optional() private readonly outbox?: OutboxWriter,
+    @Optional() private readonly catalog?: BillerCatalogQuery,
   ) {}
 
   async process(paymentId: string): Promise<void> {
@@ -58,11 +68,17 @@ export class PaymentProcessor {
     await this.uow.run(async (tx) => {
       switch (gatewayOutcome.outcome) {
         case 'CONFIRMED': {
-          // TODO: pass agentCommission and agentAccountId when agent commission is handled
           await this.wallet.captureHold(
             payment.totalAmount,
             payment.id,
-            { serviceFee: payment.serviceFee },
+            {
+              serviceFee: payment.serviceFee,
+              agentCommission: calculateAgentCommission(
+                payment.serviceFee,
+                Boolean(payment.agentAccountId),
+              ),
+              agentAccountId: payment.agentAccountId ?? undefined,
+            },
             tx,
           );
           await this.repository.updateState(
@@ -70,6 +86,13 @@ export class PaymentProcessor {
             PaymentState.SENT_TO_BILLER,
             PaymentState.COMPLETED,
             null,
+            tx,
+          );
+          await this.writePaymentEvent(
+            PaymentEventType.COMPLETED,
+            payment,
+            PaymentState.COMPLETED,
+            undefined,
             tx,
           );
           break;
@@ -85,6 +108,13 @@ export class PaymentProcessor {
           await this.repository.updateState(
             payment.id,
             PaymentState.SENT_TO_BILLER,
+            PaymentState.FAILED,
+            reason,
+            tx,
+          );
+          await this.writePaymentEvent(
+            PaymentEventType.FAILED,
+            payment,
             PaymentState.FAILED,
             reason,
             tx,
@@ -114,10 +144,47 @@ export class PaymentProcessor {
             nextRetryAt(this.clock.now(), 0),
             tx,
           );
+          await this.writePaymentEvent(
+            PaymentEventType.UNKNOWN,
+            payment,
+            PaymentState.UNKNOWN,
+            'Biller timeout',
+            tx,
+          );
           break;
         }
       }
     });
+  }
+
+  private async writePaymentEvent(
+    type: string,
+    payment: PaymentRecord,
+    state: PaymentState,
+    failureReason: string | undefined,
+    tx: Tx,
+  ): Promise<void> {
+    if (!this.outbox || !this.catalog) return;
+    const biller = (await this.catalog.listActiveBillers()).find(
+      (item) => item.billerId === payment.billerId,
+    );
+    const billerName = biller?.name ?? 'Biller';
+    const payload: PaymentEventPayload = {
+      paymentRef: payment.paymentRef,
+      accountId: payment.accountId,
+      billerCode: billerName.toLowerCase().replace(/[^a-z0-9]/g, ''),
+      billerName,
+      subscriberRef: payment.subscriberRef,
+      billAmount: payment.billAmount.toString(),
+      serviceFee: payment.serviceFee.toString(),
+      totalAmount: payment.totalAmount.toString(),
+      state,
+      ...(failureReason ? { failureReason } : {}),
+    };
+    await this.outbox.add(
+      { type, aggregateRef: payment.paymentRef, payload },
+      tx,
+    );
   }
 
   private async callGateway(payment: PaymentRecord): Promise<GatewayOutcome> {

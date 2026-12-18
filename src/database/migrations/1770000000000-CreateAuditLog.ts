@@ -6,7 +6,7 @@ export class CreateAuditLog1770000000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       CREATE TABLE "audit_log" (
-        "audit_log_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "audit_log_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "actor_id" character varying NOT NULL,
         "actor_role" character varying NOT NULL,
         "action" character varying NOT NULL,

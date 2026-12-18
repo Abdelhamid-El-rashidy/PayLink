@@ -159,14 +159,29 @@ describe('Admin config + reporting (e2e, real Postgres)', () => {
     );
   });
 
-  it('reports Cairo day bounds while P3 reporting is unavailable', async () => {
+  it('returns daily totals for the requested Cairo date', async () => {
     const report = await request(app.getHttpServer())
       .get('/admin/reports/daily-totals')
       .query({ date: '2026-12-14' })
       .set(auth(adminToken))
       .expect(200);
-    expect(report.body.start).toBe('2026-12-13T22:00:00.000Z');
-    expect(report.body.end).toBe('2026-12-14T22:00:00.000Z');
+    expect(report.body).toEqual(
+      expect.objectContaining({
+        date: '2026-12-14',
+        billers: expect.any(Array),
+        totals: expect.objectContaining({
+          paymentsCompletedCount: expect.any(Number),
+          paymentsCompletedTotal: expect.any(String),
+          feesTotal: expect.any(String),
+          commissionsTotal: expect.any(String),
+          failures: expect.objectContaining({
+            failed: expect.any(Number),
+            rejected: expect.any(Number),
+            unknown: expect.any(Number),
+          }),
+        }),
+      }),
+    );
 
     await request(app.getHttpServer())
       .get('/admin/reports/daily-totals')

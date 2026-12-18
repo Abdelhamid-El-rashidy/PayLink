@@ -114,7 +114,9 @@ describe('IdempotencyService (e2e, real Postgres)', () => {
 
   beforeEach(async () => {
     fakeClock.set(BASE_NOW);
-    await dataSource.query('TRUNCATE TABLE "idempotency_record", "payment"');
+    await dataSource.query(
+      'TRUNCATE TABLE "idempotency_record", "payment" CASCADE',
+    );
   });
 
   afterAll(async () => {

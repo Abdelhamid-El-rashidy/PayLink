@@ -6,7 +6,7 @@ export class CreateBillerCatalog1770000001000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       CREATE TABLE "biller" (
-        "biller_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "biller_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "name" character varying NOT NULL,
         "protocol" character varying NOT NULL,
         "active" boolean NOT NULL DEFAULT true,
@@ -16,7 +16,7 @@ export class CreateBillerCatalog1770000001000 implements MigrationInterface {
     `);
     await queryRunner.query(`
       CREATE TABLE "biller_service" (
-        "service_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "service_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "biller_id" uuid NOT NULL,
         "service_type" character varying NOT NULL,
         "name" character varying NOT NULL,
@@ -31,7 +31,7 @@ export class CreateBillerCatalog1770000001000 implements MigrationInterface {
     `);
     await queryRunner.query(`
       CREATE TABLE "biller_service_field" (
-        "field_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "field_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "service_id" uuid NOT NULL,
         "key" character varying NOT NULL,
         "label" character varying NOT NULL,

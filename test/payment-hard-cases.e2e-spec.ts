@@ -290,7 +290,9 @@ describe('Payment Hard Cases (e2e, real Postgres)', () => {
     fakeClock.set(BASE_NOW);
     fakeWallet.reset(SEED_ACCOUNT_ID, Money.of('400.00'));
     fakeGateway.setPayBehavior(async () => ({ outcome: 'CONFIRMED' }));
-    await dataSource.query('TRUNCATE TABLE "idempotency_record", "payment"');
+    await dataSource.query(
+      'TRUNCATE TABLE "idempotency_record", "payment" CASCADE',
+    );
   });
 
   afterAll(async () => {

@@ -7,6 +7,7 @@ export type PaymentRecord = {
   paymentRef: string;
   idempotencyKey: string;
   accountId: string;
+  agentAccountId?: string | null;
   billerId: string;
   serviceId: string;
   subscriberRef: string;

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { PlatformModule } from './common/platform.module';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
@@ -8,13 +9,17 @@ import { AccountsWalletModule } from './modules/accounts-wallet';
 import { AuthModule } from './modules/auth';
 import { AuditModule } from './modules/audit/audit.module';
 import { BillerCatalogModule } from './modules/biller-catalog/biller-catalog.module';
+import { BillerWorkflowModule } from './modules/biller-workflow';
 import { FeesCommissionsModule } from './modules/fees-commissions/fees-commissions.module';
+import { NotificationsModule } from './modules/notifications';
+import { OutboxModule } from './modules/outbox';
 import { PaymentModule } from './modules/payment/payment.module';
-import { ScheduleModule } from '@nestjs/schedule/dist/schedule.module';
+import { ReconciliationModule } from './modules/reconciliation';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    ScheduleModule.forRoot(),
     DatabaseModule,
     PlatformModule,
     HealthModule,
@@ -23,10 +28,11 @@ import { ScheduleModule } from '@nestjs/schedule/dist/schedule.module';
     AuditModule,
     BillerCatalogModule,
     FeesCommissionsModule,
+    OutboxModule,
     PaymentModule,
-    ScheduleModule.forRoot(),
-    // Feature modules are added here as they are built:
-    // AccountsWalletModule, AuthModule ...
+    BillerWorkflowModule,
+    NotificationsModule,
+    ReconciliationModule,
   ],
 })
 export class AppModule {}

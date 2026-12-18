@@ -20,6 +20,7 @@ export interface PayBillCommand {
   serviceId: string;
   subscriberRef: string;
   idempotencyKey: string;
+  requestedAmount?: import('../../../common/domain/money').Money;
   agentAccountId?: string;
 }
 
@@ -31,6 +32,14 @@ export type PayBillResult = {
   serviceFee: string;
   totalAmount: string;
   failureReason: string | null;
+};
+
+export type BillPaymentQuote = {
+  billerId: string;
+  serviceId: string;
+  billAmount: string;
+  serviceFee: string;
+  totalAmount: string;
 };
 
 @Injectable()
@@ -47,12 +56,49 @@ export class PayBillService {
     private readonly clock: Clock,
   ) {}
 
+  async inquire(cmd: {
+    serviceId: string;
+    subscriberRef: string;
+    requestedAmount?: import('../../../common/domain/money').Money;
+  }): Promise<BillPaymentQuote> {
+    const service = await this.catalog.getService(cmd.serviceId);
+    if (!service || !service.active) {
+      throw new NotFoundError(
+        'Service is not available',
+        'SERVICE_NOT_AVAILABLE',
+        { serviceId: cmd.serviceId },
+      );
+    }
+    const inquiry = await this.gateway.inquire(
+      service.billerId,
+      cmd.subscriberRef,
+      cmd.requestedAmount,
+    );
+    const quote = await this.feePolicy.quote({
+      billerId: service.billerId,
+      serviceType: service.serviceType,
+      billAmount: inquiry.amountDue,
+      now: this.clock.now(),
+    });
+    return {
+      billerId: service.billerId,
+      serviceId: cmd.serviceId,
+      billAmount: quote.billAmount.toString(),
+      serviceFee: quote.fee.toString(),
+      totalAmount: quote.total.toString(),
+    };
+  }
+
   async pay(cmd: PayBillCommand): Promise<PayBillResult> {
     return this.uow.run(async (tx) => {
       const begin = await this.idempotency.begin(
         cmd.accountId,
         cmd.idempotencyKey,
-        { serviceId: cmd.serviceId, subscriberRef: cmd.subscriberRef },
+        {
+          serviceId: cmd.serviceId,
+          subscriberRef: cmd.subscriberRef,
+          requestedAmount: cmd.requestedAmount?.toString() ?? null,
+        },
         tx,
       );
 
@@ -78,6 +124,7 @@ export class PayBillService {
       const inquiry = await this.gateway.inquire(
         service.billerId,
         cmd.subscriberRef,
+        cmd.requestedAmount,
       );
 
       const quote = await this.feePolicy.quote({
@@ -96,6 +143,7 @@ export class PayBillService {
         paymentRef,
         idempotencyKey: cmd.idempotencyKey,
         accountId: cmd.accountId,
+        agentAccountId: cmd.agentAccountId ?? null,
         billerId: service.billerId,
         serviceId: cmd.serviceId,
         subscriberRef: cmd.subscriberRef,

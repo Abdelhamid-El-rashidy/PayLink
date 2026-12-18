@@ -30,13 +30,12 @@ DB_PASSWORD=change_me
 
 `DB_PASSWORD` is required by `docker-compose.yml`.
 
-## Run with Docker Compose (Pull & Start)
+## Run with Docker Compose
 
-The Compose file starts PostgreSQL and pulls the published API image from Docker Hub (`abdelhamid5/paylink:latest`).
+The Compose file builds the API from this checkout and starts PostgreSQL and the mock billers.
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose up --build -d
 ```
 
 The API is available at `http://localhost:3000`.
