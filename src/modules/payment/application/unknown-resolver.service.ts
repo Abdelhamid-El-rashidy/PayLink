@@ -1,6 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Clock } from '../../../common/domain/clock';
+import {
+  PaymentEventPayload,
+  PaymentEventType,
+} from '../../../common/events/payment-events';
 import { UnitOfWork } from '../../../common/infrastructure/unit-of-work';
+import { Tx } from '../../../common/infrastructure/unit-of-work';
+import { OutboxWriter } from '../../outbox';
+import { BillerCatalogQuery } from '../../biller-catalog';
+import { calculateAgentCommission } from '../../fees-commissions';
 import { PaymentState } from '../domain/payment-state';
 import { nextRetryAt } from '../domain/retry-schedule';
 import {
@@ -20,6 +28,8 @@ export class UnknownResolver {
     private readonly wallet: WalletPort,
     private readonly repository: PaymentRepository,
     private readonly clock: Clock,
+    @Optional() private readonly outbox?: OutboxWriter,
+    @Optional() private readonly catalog?: BillerCatalogQuery,
   ) {}
 
   async resolveOne(paymentId: string): Promise<void> {
@@ -50,7 +60,14 @@ export class UnknownResolver {
           await this.wallet.captureHold(
             current.totalAmount,
             current.id,
-            { serviceFee: current.serviceFee },
+            {
+              serviceFee: current.serviceFee,
+              agentCommission: calculateAgentCommission(
+                current.serviceFee,
+                Boolean(current.agentAccountId),
+              ),
+              agentAccountId: current.agentAccountId ?? undefined,
+            },
             tx,
           );
           await this.repository.updateState(
@@ -66,6 +83,13 @@ export class UnknownResolver {
             null,
             tx,
           );
+          await this.writePaymentEvent(
+            PaymentEventType.COMPLETED,
+            current,
+            PaymentState.COMPLETED,
+            undefined,
+            tx,
+          );
           break;
         }
         case 'REFUSED': {
@@ -79,6 +103,13 @@ export class UnknownResolver {
           await this.repository.updateState(
             current.id,
             PaymentState.UNKNOWN,
+            PaymentState.FAILED,
+            reason,
+            tx,
+          );
+          await this.writePaymentEvent(
+            PaymentEventType.FAILED,
+            current,
             PaymentState.FAILED,
             reason,
             tx,
@@ -105,6 +136,36 @@ export class UnknownResolver {
         }
       }
     });
+  }
+
+  private async writePaymentEvent(
+    type: string,
+    payment: PaymentRecord,
+    state: PaymentState,
+    failureReason: string | undefined,
+    tx: Tx,
+  ): Promise<void> {
+    if (!this.outbox || !this.catalog) return;
+    const biller = (await this.catalog.listActiveBillers()).find(
+      (item) => item.billerId === payment.billerId,
+    );
+    const billerName = biller?.name ?? 'Biller';
+    const payload: PaymentEventPayload = {
+      paymentRef: payment.paymentRef,
+      accountId: payment.accountId,
+      billerCode: billerName.toLowerCase().replace(/[^a-z0-9]/g, ''),
+      billerName,
+      subscriberRef: payment.subscriberRef,
+      billAmount: payment.billAmount.toString(),
+      serviceFee: payment.serviceFee.toString(),
+      totalAmount: payment.totalAmount.toString(),
+      state,
+      ...(failureReason ? { failureReason } : {}),
+    };
+    await this.outbox.add(
+      { type, aggregateRef: payment.paymentRef, payload },
+      tx,
+    );
   }
 
   private async queryGateway(

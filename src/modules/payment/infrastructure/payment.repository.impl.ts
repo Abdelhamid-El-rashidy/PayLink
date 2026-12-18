@@ -9,6 +9,7 @@ import {
 } from '../application/ports/payment.repository';
 import { assertTransition, PaymentState } from '../domain/payment-state';
 import { PaymentEntity } from './payment.entity';
+import { PaymentStateHistoryEntity } from './payment-state-history.entity';
 
 @Injectable()
 export class TypeOrmPaymentRepository extends PaymentRepository {
@@ -25,7 +26,7 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
       paymentRef: record.paymentRef,
       idempotencyKey: record.idempotencyKey,
       accountId: record.accountId,
-      agentAccountId: null,
+      agentAccountId: record.agentAccountId ?? null,
       billerId: record.billerId,
       serviceId: record.serviceId,
       subscriberRef: record.subscriberRef,
@@ -38,6 +39,12 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
       nextRetryAt: record.nextRetryAt,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
+    });
+    await tx.insert(PaymentStateHistoryEntity, {
+      paymentId: record.id,
+      fromState: null,
+      toState: record.state,
+      reason: null,
     });
   }
 
@@ -102,6 +109,12 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
         { id, from, to },
       );
     }
+    await tx.insert(PaymentStateHistoryEntity, {
+      paymentId: id,
+      fromState: from,
+      toState: to,
+      reason,
+    });
   }
 
   async findDueUnknown(
@@ -140,6 +153,7 @@ export class TypeOrmPaymentRepository extends PaymentRepository {
       paymentRef: entity.paymentRef,
       idempotencyKey: entity.idempotencyKey,
       accountId: entity.accountId,
+      agentAccountId: entity.agentAccountId,
       billerId: entity.billerId,
       serviceId: entity.serviceId,
       subscriberRef: entity.subscriberRef,

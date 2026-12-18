@@ -20,7 +20,7 @@ export class T3WalletLedger1770000003000 implements MigrationInterface {
 
     await queryRunner.query(`
       CREATE TABLE "ledger_entry" (
-        "entry_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "entry_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "wallet_id" uuid NOT NULL,
         "entry_type" "ledger_entry_type_enum" NOT NULL,
         "amount" numeric(18,2) NOT NULL,
@@ -48,7 +48,7 @@ export class T3WalletLedger1770000003000 implements MigrationInterface {
 
     await queryRunner.query(`
       CREATE TABLE "top_up" (
-        "top_up_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "top_up_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "account_id" uuid NOT NULL,
         "wallet_id" uuid NOT NULL,
         "agent_account_id" uuid,

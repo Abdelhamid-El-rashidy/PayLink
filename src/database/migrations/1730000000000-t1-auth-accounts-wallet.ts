@@ -4,7 +4,6 @@ export class T1AuthAccountsWallet1730000000000 implements MigrationInterface {
   name = 'T1AuthAccountsWallet1730000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "pgcrypto"`);
     await queryRunner.query(
       `CREATE TYPE "account_type_enum" AS ENUM ('CUSTOMER', 'AGENT')`,
     );

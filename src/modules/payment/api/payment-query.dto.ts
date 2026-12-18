@@ -59,6 +59,24 @@ export class PaymentDetailsDto {
   updatedAt: string;
 }
 
+export class SupportPaymentDetailsDto extends PaymentDetailsDto {
+  @ApiProperty({ type: [Object] })
+  stateHistory: Array<{
+    fromState: PaymentState | null;
+    toState: PaymentState;
+    reason: string | null;
+    createdAt: Date;
+  }>;
+
+  @ApiProperty({ type: [Object] })
+  ledgerEntries: Array<{
+    type: string;
+    amount: string;
+    referenceId: string;
+    createdAt: Date;
+  }>;
+}
+
 export class PaymentListResponseDto {
   @ApiProperty({ type: [PaymentDetailsDto] })
   items: PaymentDetailsDto[];

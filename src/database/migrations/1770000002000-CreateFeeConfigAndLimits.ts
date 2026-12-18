@@ -6,7 +6,7 @@ export class CreateFeeConfigAndLimits1770000002000 implements MigrationInterface
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       CREATE TABLE "fee_rule" (
-        "rule_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "rule_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "biller_id" uuid,
         "service_type" character varying NOT NULL,
         "kind" character varying NOT NULL,
@@ -20,7 +20,7 @@ export class CreateFeeConfigAndLimits1770000002000 implements MigrationInterface
     `);
     await queryRunner.query(`
       CREATE TABLE "promotion" (
-        "promotion_id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "promotion_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "biller_id" uuid NOT NULL,
         "start_date" date NOT NULL,
         "end_date" date NOT NULL,
