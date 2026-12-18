@@ -24,6 +24,7 @@ export abstract class BillerGatewayPort {
   abstract inquire(
     billerId: string,
     subscriberRef: string,
+    requestedAmount?: Money,
   ): Promise<BillInquiryResult>;
 
   /**

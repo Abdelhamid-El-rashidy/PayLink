@@ -40,6 +40,7 @@
     "class-validator": "^0.14.4",
     "decimal.js": "^10.6.0",
     "dotenv": "^18.0.10",
+    "fast-xml-parser": "^5.12.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pg": "^8.23.1",
