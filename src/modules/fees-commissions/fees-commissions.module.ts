@@ -25,6 +25,8 @@ import { AdminLimitsController } from './api/admin-limits.controller';
 import { AdminReportsController } from './api/admin-reports.controller';
 import { AdminFeesController } from './api/admin-fees.controller';
 import { AdminPromotionsController } from './api/admin-promotions.controller';
+import { ReportingPort } from './application/reporting.port';
+import { TypeOrmReportingAdapter } from './infrastructure/typeorm-reporting.adapter';
 
 @Global()
 @Module({
@@ -44,6 +46,7 @@ import { AdminPromotionsController } from './api/admin-promotions.controller';
     { provide: LimitsConfig, useClass: DbLimitsConfig },
     { provide: AccountSecurityPort, useExisting: DbAccountSecurityAdapter },
     { provide: PaymentStatsPort, useClass: UnavailablePaymentStatsAdapter },
+    { provide: ReportingPort, useClass: TypeOrmReportingAdapter },
     PaymentValidationService,
   ],
   controllers: [
