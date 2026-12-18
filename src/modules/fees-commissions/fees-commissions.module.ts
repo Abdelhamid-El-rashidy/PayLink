@@ -15,7 +15,7 @@ import { PromotionEntity } from './infrastructure/promotion.entity';
 import { SystemLimitEntity } from './infrastructure/system-limit.entity';
 import { DbFeeConfigStore } from './infrastructure/db-fee-config.store';
 import { DbLimitsConfig } from './infrastructure/db-limits.config';
-import { UnavailablePaymentStatsAdapter } from './infrastructure/unavailable-payment-stats.adapter';
+import { SqlPaymentStatsAdapter } from './infrastructure/sql-payment-stats.adapter';
 import { AuditModule } from '../audit/audit.module';
 import {
   AccountsWalletModule,
@@ -45,7 +45,7 @@ import { TypeOrmReportingAdapter } from './infrastructure/typeorm-reporting.adap
     { provide: FeePolicy, useClass: FeePolicyService },
     { provide: LimitsConfig, useClass: DbLimitsConfig },
     { provide: AccountSecurityPort, useExisting: DbAccountSecurityAdapter },
-    { provide: PaymentStatsPort, useClass: UnavailablePaymentStatsAdapter },
+    { provide: PaymentStatsPort, useClass: SqlPaymentStatsAdapter },
     { provide: ReportingPort, useClass: TypeOrmReportingAdapter },
     PaymentValidationService,
   ],
